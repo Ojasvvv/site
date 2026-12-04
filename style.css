@@ -863,45 +863,12 @@ dialog input {
 .print figcaption {
   padding: 4px 7px 7px;
 }
-.photo-open {
-  position: relative;
+.print > img {
   display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: #302734;
-  overflow: hidden;
-  cursor: zoom-in;
-}
-.photo-open img {
   width: 100%;
   height: auto;
   aspect-ratio: 1.98;
-  display: block;
   object-fit: cover;
-  transition: transform 0.6s;
-}
-@media (hover: hover) {
-  .photo-open:hover img {
-    transform: scale(1.04);
-  }
-}
-.photo-open span {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #1c1721c9;
-  color: #fff;
-  border: 1px solid #ffffff70;
-}
-.photo-open span svg {
-  width: 16px;
-  height: 16px;
 }
 .print .credit {
   border-top: 1px solid #34283628;
@@ -932,76 +899,6 @@ dialog input {
 .print a:hover {
   color: #814324;
 }
-.exhibit {
-  width: min(740px, 94vw);
-  max-height: 90dvh;
-  padding: clamp(15px, 3vw, 32px);
-  overflow: auto;
-}
-.exhibit header,
-.photo-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  justify-content: space-between;
-}
-.exhibit header {
-  margin-bottom: 14px;
-}
-.exhibit .kicker {
-  margin: 0;
-}
-.exhibit button {
-  background: #322937;
-  border: 1px solid #6f5e76;
-  color: #fff;
-  padding: 6px 12px;
-}
-.exhibit h2 {
-  font-size: clamp(2.4rem, 5vw, 4.2rem);
-}
-.exhibit p {
-  color: #d1c7d4;
-  margin: 12px 0;
-}
-.exhibit[open] {
-  animation: focus-in 0.2s both;
-}
-#photo-large {
-  width: 100%;
-  height: min(47vh, 440px);
-  object-fit: contain;
-  background: #151217;
-}
-.photo-controls {
-  margin-top: 13px;
-  text-align: center;
-}
-.photo-controls h2 {
-  font-size: clamp(1.8rem, 4vw, 3.2rem);
-}
-.photo-controls button {
-  border-radius: 50%;
-  min-width: 38px;
-}
-#photo-credit {
-  font: 0.74rem var(--mono);
-  color: #cfbfda;
-}
-#photo-credit a {
-  text-decoration: underline;
-}
-@keyframes focus-in {
-  from {
-    opacity: 0;
-    transform: translateY(7px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .puzzle-actions {
   display: flex;
   gap: 10px;
@@ -1087,18 +984,11 @@ dialog input {
     transform: none;
   }
   .instrument figcaption button,
-  .photo-controls button,
   #commands {
     min-height: 40px;
   }
   .instrument figcaption button {
     min-width: 46px;
-  }
-  .photo-controls {
-    gap: 4px;
-  }
-  .exhibit button {
-    min-height: 40px;
   }
 }
 @media (max-width: 540px) {
@@ -1133,13 +1023,6 @@ dialog input {
   .print {
     content-visibility: auto;
     contain-intrinsic-size: auto 350px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .exhibit[open],
-  .photo-open img {
-    animation: none;
-    transition: none;
   }
 }
 .print {
@@ -1210,13 +1093,11 @@ dialog input {
   outline-offset: -3px;
   z-index: 1;
 }
-:where(.puzzle-actions, .instrument figcaption, .photo-controls)
-  button:not(:disabled):active {
+:where(.puzzle-actions, .instrument figcaption) button:not(:disabled):active {
   transform: translateY(1px);
 }
 @media (hover: hover) {
-  :where(.puzzle-actions, .instrument figcaption, .photo-controls)
-    button:not(:disabled):hover {
+  :where(.puzzle-actions, .instrument figcaption) button:not(:disabled):hover {
     border-color: #dbc1b9;
     color: #ffe5cf;
   }
