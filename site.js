@@ -685,6 +685,7 @@ const destinations = [...document.querySelectorAll(".project")].map((el) => [
 for (const [label, id] of [
   ["Selected work", "work"],
   ["Profile and skills", "profile"],
+  ["Experience", "experience"],
   ["Chess and other interests", "elsewhere"],
   ["Contact", "contact"],
 ]) {

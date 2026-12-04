@@ -506,6 +506,13 @@ dd,
 .honors .win {
   color: var(--orange);
 }
+/* Experience reuses the Profile panel; share its divider and tighten dates. */
+#experience {
+  border-top: 0;
+}
+#experience .degree-meta {
+  margin-bottom: 0.9rem;
+}
 .chess {
   background: linear-gradient(120deg, #342a40, #241d2b);
   padding: clamp(22px, 4vw, 60px);
