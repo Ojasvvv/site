@@ -99,20 +99,80 @@
               ><span aria-hidden="true" class="axis a2">X +</span>
             </div>
             <figcaption>
-              <span>COMPUTE MODULE</span
-              ><span
-                ><svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
+              <div class="module-toolbar">
+                <span>COMPUTE MODULE</span
+                ><span class="drag-hint"
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
+                    <path d="M20 7a9 9 0 1 0 1 9M20 2v6h-6" />
+                  </svg>
+                  Drag to rotate</span
+                ><button id="assemble" aria-pressed="false">Assemble</button
+                ><button id="pause" aria-pressed="false">Pause</button>
+                <button
+                  id="adjust-chip"
+                  aria-controls="chip-settings"
+                  aria-expanded="false"
                 >
-                  <path d="M20 7a9 9 0 1 0 1 9M20 2v6h-6" />
-                </svg>
-                Drag to rotate</span
-              ><button id="assemble" aria-pressed="false">Assemble</button
-              ><button id="pause" aria-pressed="false">Pause</button>
+                  Adjust view
+                </button>
+              </div>
+              <div
+                class="chip-settings"
+                id="chip-settings"
+                role="group"
+                aria-label="Compute module controls"
+                hidden
+              >
+                <label
+                  >Tilt <span aria-hidden="true" id="chip-tilt-value">28°</span
+                  ><input
+                    type="range"
+                    id="chip-tilt"
+                    min="12"
+                    max="60"
+                    step="1"
+                    value="28"
+                /></label>
+                <label
+                  >Zoom <span aria-hidden="true" id="chip-zoom-value">100%</span
+                  ><input
+                    type="range"
+                    id="chip-zoom"
+                    min="75"
+                    max="125"
+                    step="1"
+                    value="100"
+                /></label>
+                <label
+                  >Layer spacing
+                  <span aria-hidden="true" id="chip-spacing-value">100%</span
+                  ><input
+                    type="range"
+                    id="chip-spacing"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="100"
+                /></label>
+                <label
+                  >Spin speed
+                  <span aria-hidden="true" id="chip-speed-value">1×</span
+                  ><input
+                    type="range"
+                    id="chip-speed"
+                    min="0.25"
+                    max="2"
+                    step="0.25"
+                    value="1"
+                /></label>
+                <button id="reset-chip">Reset view</button>
+              </div>
             </figcaption>
           </figure>
         </div>

@@ -6,13 +6,19 @@ const pause = document.querySelector("#pause");
 const assemble = document.querySelector("#assemble");
 let paused = motion.matches;
 let visible = true;
-let angle = -0.68;
+const startingAngle = -0.68;
+let angle = startingAngle;
 let expansion = 1;
 let target = 1;
 let pointer = null;
 let lastFrame = 0;
 let frame = 0;
 let width, height, scale;
+const defaultTilt = (28 * Math.PI) / 180;
+let depthFactor = 0.47;
+let heightFactor = 0.88;
+let zoom = 1;
+let spinSpeed = 1;
 
 function fit(surface) {
   const rect = surface.getBoundingClientRect();
@@ -25,8 +31,8 @@ function fit(surface) {
 function project(x, z, y) {
   const depth = x * Math.sin(angle) + z * Math.cos(angle);
   return [
-    width / 2 + scale * (x * Math.cos(angle) - z * Math.sin(angle)),
-    height * 0.526 + scale * (depth * 0.47 - y * 0.88),
+    width / 2 + scale * zoom * (x * Math.cos(angle) - z * Math.sin(angle)),
+    height * 0.526 + scale * zoom * (depth * depthFactor - y * heightFactor),
   ];
 }
 function polygon(points, fill, stroke) {
@@ -50,272 +56,154 @@ function onTop(x, z, y, draw) {
   draw();
   ctx.restore();
 }
-// Bake the fine lithography once. Rotation only projects the three package surfaces.
-function surfaceTexture(paint) {
-  const surface = document.createElement("canvas");
-  surface.width = surface.height = 640;
-  const pen = surface.getContext("2d");
-  pen.scale(5, 5);
-  pen.translate(64, 64);
-  paint(pen);
-  return surface;
+function plate(x, z, y, w, d, h, colors, paint) {
+  const corners = [
+    [x - w / 2, z - d / 2],
+    [x + w / 2, z - d / 2],
+    [x + w / 2, z + d / 2],
+    [x - w / 2, z + d / 2],
+  ];
+  const top = corners.map(([a, b]) => project(a, b, y));
+  const base = corners.map(([a, b]) => project(a, b, y - h));
+  const sides = [0, 1, 2, 3].sort(
+    (a, b) => top[a][1] + top[(a + 1) % 4][1] - top[b][1] - top[(b + 1) % 4][1],
+  );
+  for (const i of sides) {
+    const j = (i + 1) % 4;
+    polygon([base[i], base[j], top[j], top[i]], colors[1 + (i % 2)]);
+  }
+  polygon(top, colors[0], colors[3]);
+  if (paint) onTop(x, z, y, paint);
 }
-const substrate = surfaceTexture((p) => {
-  p.fillStyle = "#282b36";
-  p.fillRect(-64, -64, 128, 128);
+function circuitry() {
+  ctx.lineWidth = 0.72;
   for (let side = 0; side < 4; side++) {
-    p.save();
-    p.rotate((side * Math.PI) / 2);
-    for (let i = 0; i < 38; i++) {
-      const x = (i - 18.5) * 2.8,
-        d = 26 + (i % 7) * 2.7;
-      p.strokeStyle = ["#c9946c", "#706c7c", "#967e6c", "#d0a487"][i % 4];
-      p.lineWidth = 0.5;
-      p.beginPath();
-      p.moveTo(x * 0.52, 13);
-      p.lineTo(x * 0.52, d);
-      p.lineTo(x, d + Math.abs(x) * 0.23);
-      p.lineTo(x, 57);
-      p.stroke();
-      p.fillStyle = "#d8b189";
-      p.fillRect(x - 0.65, 56, 1.3, 5.5);
-      p.fillStyle = "#524457";
-      p.fillRect(x - 0.35, d - 1, 0.7, 2);
+    ctx.save();
+    ctx.rotate((side * Math.PI) / 2);
+    for (let i = 0; i < 29; i++) {
+      const x = -51 + i * 3.55,
+        bend = 37 + (i % 6) * 3;
+      ctx.strokeStyle = ["#aa7e95", "#d89773", "#886785", "#d6a48e"][i % 4];
+      ctx.beginPath();
+      ctx.moveTo(x * 0.58, 22);
+      ctx.lineTo(x * 0.58, bend - 9);
+      ctx.lineTo(x, bend);
+      ctx.lineTo(x, 58);
+      ctx.stroke();
+      ctx.fillStyle = "#ffcb9a";
+      ctx.fillRect(x - 1.05, 57, 2.1, 4);
     }
-    p.fillStyle = "#14151d";
-    p.fillRect(-19, 41, 38, 6);
-    for (let i = -17; i <= 17; i += 2) {
-      p.fillStyle = "#a99384";
-      p.fillRect(i, 40, 1, 2);
-      p.fillRect(i, 46, 1, 2);
-    }
-    for (const x of [-55, 55]) {
-      p.strokeStyle = "#c8ab85";
-      p.lineWidth = 1.2;
-      p.beginPath();
-      p.arc(x, 54, 3.1, 0, Math.PI * 2);
-      p.stroke();
-    }
-    p.restore();
-  }
-});
-const socket = surfaceTexture((p) => {
-  p.fillStyle = "#a68e7d";
-  p.fillRect(-64, -64, 128, 128);
-  p.fillStyle = "#30303a";
-  p.fillRect(-58, -58, 116, 116);
-  for (let row = -13; row <= 13; row++)
-    for (let column = -13; column <= 13; column++) {
-      if (Math.abs(row) < 4 && Math.abs(column) < 5) continue;
-      const x = column * 4.15,
-        y = row * 4.15;
-      p.fillStyle = "#181720";
-      p.fillRect(x - 1.2, y - 1.1, 2.6, 2.6);
-      p.fillStyle = (column + row) % 6 === 0 ? "#ffe0aa" : "#c9aa86";
-      p.fillRect(x - 0.8, y - 1, 1.5, 1.2);
-    }
-  p.strokeStyle = "#ab8a70";
-  p.lineWidth = 0.7;
-  p.strokeRect(-19, -14, 38, 28);
-  for (let i = -2; i <= 2; i++) {
-    p.fillStyle = "#ab9b94";
-    p.fillRect(i * 6 - 1.5, -7, 3, 14);
-  }
-});
-const silicon = surfaceTexture((p) => {
-  p.fillStyle = "#2d2b3b";
-  p.fillRect(-64, -64, 128, 128);
-  for (let r = 0; r < 4; r++)
-    for (let k = 0; k < 4; k++) {
-      const x = -58 + k * 29.5,
-        y = -57 + r * 29;
-      const color = p.createLinearGradient(x, y, x + 24, y + 26);
-      color.addColorStop(
-        0,
-        ["#b38cbc", "#aa9c8a", "#c58c81", "#89a2af"][(k + r) % 4],
-      );
-      color.addColorStop(0.48, "#594959");
-      color.addColorStop(1, "#bcada0");
-      p.fillStyle = color;
-      p.fillRect(x, y, 27, 26.7);
-      p.strokeStyle = "#302b38";
-      p.lineWidth = 0.35;
-      for (let j = 2; j < 26; j += 1.55) {
-        p.beginPath();
-        p.moveTo(x + j, y + 1);
-        p.lineTo(x + j, y + 18);
-        p.lineTo(x + j - 1, y + 21);
-        p.stroke();
-      }
-      p.fillStyle = "#3b3744";
-      p.fillRect(x + 1, y + 20, 10, 5);
-      p.fillStyle = "#e0aea6";
-      for (let j = 0; j < 6; j++) p.fillRect(x + 13 + j * 2, y + 21, 1, 4);
-    }
-  p.strokeStyle = "#c1a4aa";
-  p.lineWidth = 0.7;
-  p.strokeRect(-60, -60, 120, 120);
-});
-const cap = surfaceTexture((p) => {
-  const metal = p.createLinearGradient(-64, -52, 64, 40);
-  for (const [stop, color] of [
-    [0, "#774946"],
-    [0.16, "#e6ad86"],
-    [0.3, "#ffdab3"],
-    [0.5, "#ad7565"],
-    [0.74, "#ecb794"],
-    [1, "#975e50"],
-  ])
-    metal.addColorStop(stop, color);
-  p.fillStyle = metal;
-  p.fillRect(-64, -64, 128, 128);
-  for (let i = 0; i < 520; i++) {
-    p.fillStyle = i % 3 ? "#fff4dd12" : "#2412191a";
-    p.fillRect(-64 + ((i * 17) % 21), i * 0.25 - 65, 85 + ((i * 19) % 44), 0.1);
-  }
-  // Exposed ceramic, cooling channels and a machined copper rim.
-  p.fillStyle = "#463d42";
-  p.beginPath();
-  p.roundRect(-51, -49, 99, 99, 5);
-  p.fill();
-  const graphite = p.createLinearGradient(-50, -48, 50, 50);
-  graphite.addColorStop(0, "#5d555d");
-  graphite.addColorStop(0.5, "#29272f");
-  graphite.addColorStop(1, "#40393e");
-  p.fillStyle = graphite;
-  p.fillRect(-46, -44, 86, 88);
-  for (let i = 0; i < 7; i++) {
-    const x = 9 + i * 4.7;
-    p.fillStyle = "#0e1016";
-    p.fillRect(x, -43, 2.9, 86);
-    p.fillStyle = "#b69380";
-    p.fillRect(x, -43, 0.8, 86);
-  }
-  p.fillStyle = "#ffd7af";
-  p.font = "bold 22px monospace";
-  p.fillText("</>", -42, 0);
-  p.font = "bold 5.1px monospace";
-  p.fillText("OJASV", -41, 15);
-  p.font = "4px monospace";
-  p.fillText("COMPUTE CORE", -41, 22);
-  for (let i = 0; i < 22; i++) {
-    p.fillStyle = "#ae9286";
-    p.fillRect(-41 + i * 1.65, 31, 0.4 + (i % 3) * 0.26, 5);
+    ctx.restore();
   }
   for (const x of [-55, 55])
-    for (const y of [-55, 55]) {
-      p.fillStyle = "#392e33";
-      p.beginPath();
-      p.arc(x, y, 2.4, 0, Math.PI * 2);
-      p.fill();
-      p.strokeStyle = "#d8bba3";
-      p.lineWidth = 0.65;
-      p.beginPath();
-      p.moveTo(x - 1.2, y + 1);
-      p.lineTo(x + 1.2, y - 1);
-      p.stroke();
+    for (const z of [-55, 55]) {
+      ctx.fillStyle = "#b0a0ac";
+      ctx.beginPath();
+      ctx.arc(x, z, 2.8, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = "#201b28";
+      ctx.fillRect(x - 1, z - 1, 2, 2);
     }
-});
-function packageLayer(y, size, thickness, cut, colors, texture) {
-  const a = size / 2,
-    b = a - cut;
-  const vertices = [
-    [-b, -a],
-    [b, -a],
-    [a, -b],
-    [a, b],
-    [b, a],
-    [-b, a],
-    [-a, b],
-    [-a, -b],
-  ];
-  const top = vertices.map(([x, z]) => project(x, z, y));
-  const base = vertices.map(([x, z]) => project(x, z, y - thickness));
-  for (let i = 0; i < 8; i++) {
-    const j = (i + 1) % 8;
-    if (top[j][0] >= top[i][0]) continue;
-    const brightness =
-      (top[i][1] - top[j][1]) /
-      Math.max(1, Math.hypot(top[i][0] - top[j][0], top[i][1] - top[j][1]));
-    polygon(
-      [base[i], base[j], top[j], top[i]],
-      colors[brightness > 0.12 ? 1 : brightness < -0.12 ? 2 : 0],
-    );
-  }
-  ctx.save();
-  polygon(top, colors[0], colors[3]);
-  ctx.clip();
-  if (texture) onTop(0, 0, y, () => ctx.drawImage(texture, -a, -a, size, size));
-  ctx.restore();
 }
 function render() {
   ctx.clearRect(0, 0, width, height);
-  const board = -22 - 17 * expansion,
-    die = board + 7 + 38 * expansion,
-    lid = die + 12 + 34 * expansion;
-  onTop(0, 0, board - 9, () => {
-    const shadow = ctx.createRadialGradient(0, 0, 18, 0, 0, 108);
-    shadow.addColorStop(0, "#05050bba");
-    shadow.addColorStop(1, "#09081100");
-    ctx.fillStyle = shadow;
-    ctx.fillRect(-108, -108, 216, 216);
-    ctx.lineWidth = 0.4;
-    ctx.strokeStyle = "#bfabc033";
-    for (let n = -82; n <= 82; n += 8) {
+  const board = -25 - 20 * expansion,
+    wafer = -12 + 6 * expansion,
+    lid = 2 + 53 * expansion;
+  onTop(0, 0, board - 11, () => {
+    ctx.strokeStyle = "#c2a8d838";
+    ctx.lineWidth = 0.55;
+    for (let i = -90; i <= 90; i += 10) {
       ctx.beginPath();
-      ctx.moveTo(n, -82);
-      ctx.lineTo(n, 82);
-      ctx.moveTo(-82, n);
-      ctx.lineTo(82, n);
+      ctx.moveTo(i, -90);
+      ctx.lineTo(i, 90);
+      ctx.moveTo(-90, i);
+      ctx.lineTo(90, i);
       ctx.stroke();
     }
   });
-  packageLayer(
+  plate(
+    0,
+    0,
     board,
-    133,
+    134,
+    134,
     5,
-    6,
-    ["#4c4751", "#665762", "#282530", "#b6a1a5"],
-    substrate,
+    ["#514454", "#322b3e", "#766379", "#a18a9e"],
+    circuitry,
   );
-  packageLayer(
-    board + 2,
-    82,
-    2,
-    4,
-    ["#6e5b59", "#baa18e", "#594751", "#edc0a4"],
-    socket,
-  );
-  if (expansion > 0.04) {
-    ctx.setLineDash([2, 5]);
-    ctx.strokeStyle = "#ffd5af6e";
-    ctx.lineWidth = 0.75;
-    for (const x of [-39, 39])
-      for (const z of [-39, 39]) {
+  // Package contacts and memory banks share the board's projection.
+  const banks = [];
+  for (let side of [-1, 1])
+    for (let n = -2; n <= 2; n++)
+      banks.push([side * 48, n * 13], [n * 13, side * 48]);
+  banks.sort((a, b) => project(...a, 0)[1] - project(...b, 0)[1]);
+  for (const [x, z] of banks)
+    plate(x, z, board + 3, 7, 7, 3, ["#a694a8", "#4b3e51", "#6b576c"]);
+  if (expansion > 0.03) {
+    ctx.setLineDash([2.5, 4]);
+    ctx.strokeStyle = "#e2b9a080";
+    ctx.lineWidth = 0.8;
+    for (const x of [-38, 38])
+      for (const z of [-38, 38]) {
         ctx.beginPath();
         ctx.moveTo(...project(x, z, board + 2));
-        ctx.lineTo(...project(x, z, lid - 5));
+        ctx.lineTo(...project(x, z, lid - 4));
         ctx.stroke();
       }
     ctx.setLineDash([]);
   }
-  packageLayer(die - 3, 97, 2, 5, ["#b9926c", "#957452", "#625443", "#f0d095"]);
-  packageLayer(
-    die,
+  plate(
+    0,
+    0,
+    wafer,
     98,
-    3,
-    5,
-    ["#635f6b", "#847581", "#3e3548", "#d0b2ba"],
-    silicon,
+    98,
+    4,
+    ["#b88b75", "#65474a", "#8d6864", "#e4bda3"],
+    () => {
+      ctx.fillStyle = "#493749";
+      ctx.fillRect(-45, -45, 90, 90);
+      for (let row = 0; row < 14; row++)
+        for (let col = 0; col < 14; col++) {
+          ctx.fillStyle = ["#b08ba7", "#906f86", "#dab095", "#786579"][
+            (row * 7 + col * 3 + Math.floor(col / 3)) % 4
+          ];
+          ctx.fillRect(-43 + col * 6.15, -43 + row * 6.15, 5.5, 5.5);
+        }
+    },
   );
-  packageLayer(lid - 5, 94, 5, 9, ["#39333b", "#544850", "#28232c", "#988491"]);
-  packageLayer(
+  plate(
+    0,
+    0,
     lid,
-    99,
-    5,
-    9,
-    ["#ba826d", "#cf967a", "#86584f", "#ffd2b5"],
-    cap,
+    85,
+    85,
+    7,
+    ["#ffc295", "#955d55", "#c18368", "#ffdcba"],
+    () => {
+      const gradient = ctx.createLinearGradient(-42, -42, 42, 42);
+      gradient.addColorStop(0, "#ffdbc0");
+      gradient.addColorStop(0.44, "#e9a97e");
+      gradient.addColorStop(0.65, "#ffd2ac");
+      gradient.addColorStop(1, "#b97763");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(-41, -41, 82, 82);
+      ctx.strokeStyle = "#875449";
+      ctx.lineWidth = 0.45;
+      ctx.strokeRect(-37, -37, 74, 74);
+      ctx.fillStyle = "#66403b";
+      ctx.font = "bold 18px monospace";
+      ctx.fillText("</>", -30, -3);
+      ctx.font = "bold 5.7px monospace";
+      ctx.fillText("OJASV / CORE", -30, 8);
+      for (let i = 0; i < 30; i++) {
+        ctx.fillRect(-30 + i * 1.4, 19, 0.5 + (i % 3) * 0.23, 7);
+      }
+      ctx.beginPath();
+      ctx.arc(30, -29, 2, 0, 7);
+      ctx.fill();
+    },
   );
 }
 function tick(time) {
@@ -323,7 +211,7 @@ function tick(time) {
   if (!visible || document.hidden) return;
   const dt = Math.min((time - lastFrame) / 1000, 0.05);
   if (time - lastFrame >= 32) {
-    if (!paused && !pointer) angle += dt * 0.115;
+    if (!paused && !pointer) angle += dt * 0.115 * spinSpeed;
     expansion +=
       (target - expansion) * (motion.matches ? 1 : Math.min(1, dt * 7));
     if (Math.abs(target - expansion) < 0.002) expansion = target;
@@ -345,12 +233,58 @@ pause.onclick = () => {
   paused = !paused;
   syncPause();
 };
-assemble.onclick = () => {
-  target = 1 - target;
-  assemble.textContent = target ? "Assemble" : "Explode";
-  assemble.setAttribute("aria-pressed", String(!target));
-  wake();
+const settings = document.querySelector("#chip-settings");
+const adjust = document.querySelector("#adjust-chip");
+const tiltInput = document.querySelector("#chip-tilt");
+const zoomInput = document.querySelector("#chip-zoom");
+const spacingInput = document.querySelector("#chip-spacing");
+const speedInput = document.querySelector("#chip-speed");
+
+adjust.onclick = () => {
+  settings.hidden = !settings.hidden;
+  adjust.setAttribute("aria-expanded", String(!settings.hidden));
 };
+function displaySetting(input, unit) {
+  document.getElementById(input.id + "-value").textContent = input.value + unit;
+  input.setAttribute("aria-valuetext", input.value + unit);
+}
+function setSpacing(percent, animate) {
+  target = percent / 100;
+  spacingInput.value = percent;
+  displaySetting(spacingInput, "%");
+  assemble.textContent = percent === 0 ? "Explode" : "Assemble";
+  assemble.setAttribute("aria-pressed", String(percent === 0));
+  if (!animate || motion.matches) {
+    expansion = target;
+    render();
+  } else {
+    wake();
+  }
+}
+function updateView() {
+  const tilt = (Number(tiltInput.value) * Math.PI) / 180;
+  depthFactor = (0.47 * Math.sin(tilt)) / Math.sin(defaultTilt);
+  heightFactor = (0.88 * Math.cos(tilt)) / Math.cos(defaultTilt);
+  zoom = Number(zoomInput.value) / 100;
+  spinSpeed = Number(speedInput.value);
+  displaySetting(tiltInput, "°");
+  displaySetting(zoomInput, "%");
+  displaySetting(speedInput, "×");
+  if (width) render();
+}
+assemble.onclick = () => setSpacing(target === 0 ? 100 : 0, true);
+spacingInput.oninput = () => setSpacing(Number(spacingInput.value), false);
+for (const input of [tiltInput, zoomInput, speedInput])
+  input.oninput = updateView;
+document.querySelector("#reset-chip").onclick = () => {
+  for (const input of [tiltInput, zoomInput, speedInput])
+    input.value = input.defaultValue;
+  angle = startingAngle;
+  updateView();
+  setSpacing(100, false);
+};
+updateView();
+displaySetting(spacingInput, "%");
 motion.addEventListener("change", () => {
   paused = motion.matches;
   syncPause();
