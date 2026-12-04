@@ -235,10 +235,50 @@ function orbit(yawDelta, tiltDelta) {
   heightFactor = Math.cos(tilt);
   render();
 }
+const orbitHint = document.querySelector("#orbit-hint");
+const coarsePointer = matchMedia("(pointer: coarse)");
+let unlocked = false;
+let tap = null;
+// Touch scrolls the page until a tap unlocks the canvas; a second tap locks it.
+function setUnlocked(value) {
+  unlocked = value;
+  canvas.classList.toggle("unlocked", value);
+  if (coarsePointer.matches) {
+    orbitHint.textContent = value
+      ? "Drag to rotate · tap to lock"
+      : "Tap to rotate & tilt";
+    canvas.setAttribute(
+      "aria-label",
+      value
+        ? "Exploded compute module, unlocked. Drag to rotate and tilt, or use all four arrow keys. Tap to lock."
+        : "Exploded compute module. Tap to unlock, then drag to rotate and tilt, or use all four arrow keys.",
+    );
+  } else {
+    orbitHint.textContent = "Drag to rotate & tilt";
+    canvas.setAttribute(
+      "aria-label",
+      "Exploded compute module. Drag horizontally to rotate and vertically to tilt, or use all four arrow keys.",
+    );
+  }
+}
+coarsePointer.addEventListener("change", () => setUnlocked(unlocked));
 canvas.onpointerdown = (event) => {
   if (!event.isPrimary || event.button !== 0 || pointer) return;
+  if (event.pointerType === "touch") {
+    tap = { x: event.clientX, y: event.clientY, t: performance.now() };
+    if (!unlocked) return;
+  }
   pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
   canvas.setPointerCapture(event.pointerId);
+};
+canvas.onpointerup = (event) => {
+  if (event.pointerType !== "touch" || !tap) return;
+  const moved = Math.hypot(event.clientX - tap.x, event.clientY - tap.y);
+  if (moved < 10 && performance.now() - tap.t < 400) setUnlocked(!unlocked);
+  tap = null;
+};
+canvas.onpointercancel = () => {
+  tap = null;
 };
 canvas.onpointermove = (event) => {
   if (!pointer || event.pointerId !== pointer.id) return;
@@ -274,9 +314,11 @@ new ResizeObserver(() => {
 }).observe(canvas);
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
+  if (!visible && unlocked) setUnlocked(false);
   wake();
 }).observe(canvas);
 document.addEventListener("visibilitychange", wake);
+if (coarsePointer.matches) setUnlocked(false);
 wake();
 
 // Covers share a 600 × 260 print area. Each uses its project's data as a visual motif.

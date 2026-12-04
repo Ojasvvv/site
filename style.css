@@ -102,6 +102,9 @@ canvas:focus-visible {
   border-radius: 4px;
   gap: 0.65rem;
 }
+.nav-contact .narrow {
+  display: none;
+}
 svg {
   width: 1.1em;
   height: 1.1em;
@@ -274,6 +277,11 @@ h2 span {
   display: block;
   touch-action: pinch-zoom;
   cursor: grab;
+}
+/* Phone: page scroll passes through the canvas until a tap unlocks orbiting. */
+@media (pointer: coarse) {
+  .scope canvas { touch-action: pan-y pinch-zoom; }
+  .scope canvas.unlocked { touch-action: none; }
 }
 .scope canvas:active {
   cursor: grabbing;
@@ -617,6 +625,12 @@ footer h2 {
   .nav-contact {
     font-size: 0.78rem;
     padding: 0.35rem 0.5rem;
+  }
+  .nav-contact .wide {
+    display: none;
+  }
+  .nav-contact .narrow {
+    display: inline;
   }
   .intro {
     grid-template-columns: 1fr;
@@ -966,10 +980,12 @@ dialog input {
   #elsewhere .chess {
     grid-template-columns: 1fr;
     gap: 14px;
+    background: #241d2b;
+  }
+  .chess > div:first-child {
     background:
       linear-gradient(90deg, #201827f0 0%, #201827b8 58%, #20182747),
-      url("assets/chess-study.webp") right top/auto 310px no-repeat,
-      #241d2b;
+      url("assets/chess-study.webp") right top / auto 100% no-repeat;
   }
   .chess #board {
     width: min(100%, 380px);
