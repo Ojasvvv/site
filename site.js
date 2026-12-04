@@ -2,23 +2,18 @@
 const canvas = document.querySelector("#sculpture");
 const ctx = canvas.getContext("2d");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const pause = document.querySelector("#pause");
 const assemble = document.querySelector("#assemble");
-let paused = motion.matches;
 let visible = true;
-const startingAngle = -0.68;
-let angle = startingAngle;
+let angle = -0.68;
 let expansion = 1;
 let target = 1;
 let pointer = null;
 let lastFrame = 0;
 let frame = 0;
 let width, height, scale;
-const defaultTilt = (28 * Math.PI) / 180;
+let tilt = (28 * Math.PI) / 180;
 let depthFactor = 0.47;
 let heightFactor = 0.88;
-let zoom = 1;
-let spinSpeed = 1;
 
 function fit(surface) {
   const rect = surface.getBoundingClientRect();
@@ -31,8 +26,8 @@ function fit(surface) {
 function project(x, z, y) {
   const depth = x * Math.sin(angle) + z * Math.cos(angle);
   return [
-    width / 2 + scale * zoom * (x * Math.cos(angle) - z * Math.sin(angle)),
-    height * 0.526 + scale * zoom * (depth * depthFactor - y * heightFactor),
+    width / 2 + scale * (x * Math.cos(angle) - z * Math.sin(angle)),
+    height * 0.526 + scale * (depth * depthFactor - y * heightFactor),
   ];
 }
 function polygon(points, fill, stroke) {
@@ -211,104 +206,65 @@ function tick(time) {
   if (!visible || document.hidden) return;
   const dt = Math.min((time - lastFrame) / 1000, 0.05);
   if (time - lastFrame >= 32) {
-    if (!paused && !pointer) angle += dt * 0.115 * spinSpeed;
+    if (!motion.matches && !pointer) angle += dt * 0.115;
     expansion +=
       (target - expansion) * (motion.matches ? 1 : Math.min(1, dt * 7));
     if (Math.abs(target - expansion) < 0.002) expansion = target;
     render();
     lastFrame = time;
   }
-  if (!paused || target !== expansion) wake();
+  if ((!motion.matches && !pointer) || target !== expansion) wake();
 }
 function wake() {
   if (!frame && visible && !document.hidden)
     frame = requestAnimationFrame(tick);
 }
-function syncPause() {
-  pause.textContent = paused ? "Play" : "Pause";
-  pause.setAttribute("aria-pressed", String(paused));
+assemble.onclick = () => {
+  target = 1 - target;
+  assemble.textContent = target ? "Assemble" : "Explode";
+  assemble.setAttribute("aria-pressed", String(!target));
   wake();
-}
-pause.onclick = () => {
-  paused = !paused;
-  syncPause();
 };
-const settings = document.querySelector("#chip-settings");
-const adjust = document.querySelector("#adjust-chip");
-const tiltInput = document.querySelector("#chip-tilt");
-const zoomInput = document.querySelector("#chip-zoom");
-const spacingInput = document.querySelector("#chip-spacing");
-const speedInput = document.querySelector("#chip-speed");
+motion.addEventListener("change", wake);
 
-adjust.onclick = () => {
-  settings.hidden = !settings.hidden;
-  adjust.setAttribute("aria-expanded", String(!settings.hidden));
-};
-function displaySetting(input, unit) {
-  document.getElementById(input.id + "-value").textContent = input.value + unit;
-  input.setAttribute("aria-valuetext", input.value + unit);
+function orbit(yawDelta, tiltDelta) {
+  angle += yawDelta;
+  // Stay above the board so the component faces remain in depth order.
+  tilt = Math.max(Math.PI / 36, Math.min(Math.PI * 0.46, tilt + tiltDelta));
+  depthFactor = Math.sin(tilt);
+  heightFactor = Math.cos(tilt);
+  render();
 }
-function setSpacing(percent, animate) {
-  target = percent / 100;
-  spacingInput.value = percent;
-  displaySetting(spacingInput, "%");
-  assemble.textContent = percent === 0 ? "Explode" : "Assemble";
-  assemble.setAttribute("aria-pressed", String(percent === 0));
-  if (!animate || motion.matches) {
-    expansion = target;
-    render();
-  } else {
-    wake();
-  }
-}
-function updateView() {
-  const tilt = (Number(tiltInput.value) * Math.PI) / 180;
-  depthFactor = (0.47 * Math.sin(tilt)) / Math.sin(defaultTilt);
-  heightFactor = (0.88 * Math.cos(tilt)) / Math.cos(defaultTilt);
-  zoom = Number(zoomInput.value) / 100;
-  spinSpeed = Number(speedInput.value);
-  displaySetting(tiltInput, "°");
-  displaySetting(zoomInput, "%");
-  displaySetting(speedInput, "×");
-  if (width) render();
-}
-assemble.onclick = () => setSpacing(target === 0 ? 100 : 0, true);
-spacingInput.oninput = () => setSpacing(Number(spacingInput.value), false);
-for (const input of [tiltInput, zoomInput, speedInput])
-  input.oninput = updateView;
-document.querySelector("#reset-chip").onclick = () => {
-  for (const input of [tiltInput, zoomInput, speedInput])
-    input.value = input.defaultValue;
-  angle = startingAngle;
-  updateView();
-  setSpacing(100, false);
+canvas.onpointerdown = (event) => {
+  if (!event.isPrimary || event.button !== 0 || pointer) return;
+  pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  canvas.setPointerCapture(event.pointerId);
 };
-updateView();
-displaySetting(spacingInput, "%");
-motion.addEventListener("change", () => {
-  paused = motion.matches;
-  syncPause();
-});
-canvas.onpointerdown = (e) => {
-  pointer = { x: e.clientX, id: e.pointerId };
-  canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove = (event) => {
+  if (!pointer || event.pointerId !== pointer.id) return;
+  orbit(
+    (event.clientX - pointer.x) * 0.012,
+    (event.clientY - pointer.y) * 0.009,
+  );
+  pointer.x = event.clientX;
+  pointer.y = event.clientY;
 };
-canvas.onpointermove = (e) => {
-  if (pointer && e.pointerId === pointer.id) {
-    angle += (e.clientX - pointer.x) * 0.012;
-    pointer.x = e.clientX;
-    render();
-  }
-};
-canvas.onlostpointercapture = () => {
+canvas.onlostpointercapture = (event) => {
+  if (pointer?.id !== event.pointerId) return;
   pointer = null;
+  wake();
 };
-canvas.onkeydown = (e) => {
-  if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
-    e.preventDefault();
-    angle += e.key === "ArrowLeft" ? -0.14 : 0.14;
-    render();
-  }
+const orbitKeys = {
+  ArrowLeft: [-0.14, 0],
+  ArrowRight: [0.14, 0],
+  ArrowUp: [0, 0.09],
+  ArrowDown: [0, -0.09],
+};
+canvas.onkeydown = (event) => {
+  const delta = orbitKeys[event.key];
+  if (!Array.isArray(delta)) return;
+  event.preventDefault();
+  orbit(...delta);
 };
 new ResizeObserver(() => {
   ({ width, height } = fit(canvas));
@@ -321,7 +277,7 @@ new IntersectionObserver(([entry]) => {
   wake();
 }).observe(canvas);
 document.addEventListener("visibilitychange", wake);
-syncPause();
+wake();
 
 // Covers share a 600 × 260 print area. Each uses its project's data as a visual motif.
 const coverDrawings = [drawManifold, drawTrajectory, drawPrint, drawVault];
