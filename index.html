@@ -34,7 +34,19 @@
             title="Search this portfolio (Ctrl or Command + K)"
             aria-label="Search this portfolio"
           >
-            ⌕ <kbd>⌘ K</kbd></button
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.7"
+            >
+              <circle cx="10.5" cy="10.5" r="6.6" />
+              <path d="m15.5 15.5 4.7 4.7" />
+            </svg>
+            <kbd>⌘ K</kbd></button
           ><a class="nav-contact" href="#contact"
             >Get in touch
             <svg
@@ -280,34 +292,48 @@
           <div class="profile-grid">
             <div>
               <h3>SRM University AP</h3>
-              <p>
-                B.Tech in Computer Science and Engineering, AI/ML<br />2025–2029
-                · CGPA 8.6/10
+              <p class="degree">
+                B.Tech in Computer Science and Engineering, AI/ML
+              </p>
+              <p class="degree-meta">
+                <span>2025–2029</span><span>CGPA <strong>8.6</strong>/10</span>
               </p>
               <h3>Toolkit</h3>
               <dl>
-                <dt>Languages</dt>
-                <dd>Python, C++, C, Go</dd>
-                <dt>ML &amp; infrastructure</dt>
-                <dd>
-                  FastAPI, NumPy, Pandas, scikit-learn, Git, GitHub, Linux,
-                  Ollama
-                </dd>
-                <dt>AI &amp; GenAI</dt>
-                <dd>LLMs, RAG, MCP, Hugging Face, local and cloud models</dd>
-                <dt>Foundations &amp; tools</dt>
-                <dd>
-                  OOP in C++ and Java, data structures and algorithms, VS Code,
-                  Cursor, Claude Code
-                </dd>
+                <div>
+                  <dt>Languages</dt>
+                  <dd>Python, C++, C, Go</dd>
+                </div>
+                <div>
+                  <dt>ML &amp; infrastructure</dt>
+                  <dd>
+                    FastAPI, NumPy, Pandas, scikit-learn, Git, GitHub, Linux,
+                    Ollama
+                  </dd>
+                </div>
+                <div>
+                  <dt>AI &amp; GenAI</dt>
+                  <dd>LLMs, RAG, MCP, Hugging Face, local and cloud models</dd>
+                </div>
+                <div>
+                  <dt>Foundations &amp; tools</dt>
+                  <dd>
+                    OOP in C++ and Java, data structures and algorithms, VS
+                    Code, Cursor, Claude Code
+                  </dd>
+                </div>
               </dl>
             </div>
             <div>
               <h3>Hackathons</h3>
               <ul class="honors">
-                <li>Orion Astrathon, IIT Mandi<span>Winner</span></li>
-                <li>9Hacks, Next Tech Lab<span>Winner</span></li>
-                <li>GeeksforGeeks MyFirstHack<span>Winner</span></li>
+                <li>
+                  Orion Astrathon, IIT Mandi<span class="win">Winner</span>
+                </li>
+                <li>9Hacks, Next Tech Lab<span class="win">Winner</span></li>
+                <li>
+                  GeeksforGeeks MyFirstHack<span class="win">Winner</span>
+                </li>
                 <li>FOSS Hackathon<span>Second place</span></li>
                 <li>HackSpark 2.0<span>2nd runner-up</span></li>
                 <li>HackSRM 7.0<span>Special mention</span></li>
@@ -360,7 +386,18 @@
                 data-full="assets/epictetus.webp"
                 alt="Epictetus in an engraved frontispiece from 1715"
                 loading="lazy"
-              /><span aria-hidden="true">⤢</span>
+              /><span aria-hidden="true"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.7"
+                >
+                  <path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7" /></svg
+              ></span>
             </button>
             <figcaption>
               <h3>Philosophy &amp; ethics</h3>
@@ -388,7 +425,18 @@
                 data-full="assets/chepauk.webp"
                 alt="Floodlit Chepauk stadium during a Chennai Super Kings game"
                 loading="lazy"
-              /><span aria-hidden="true">⤢</span>
+              /><span aria-hidden="true"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.7"
+                >
+                  <path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7" /></svg
+              ></span>
             </button>
             <figcaption>
               <h3>Cricket</h3>
@@ -419,7 +467,18 @@
                 data-full="assets/vizag-beach.webp"
                 alt="Footprints in the sand at RK Beach, with Visakhapatnam’s seafront lit up at night."
                 loading="lazy"
-              /><span aria-hidden="true">⤢</span>
+              /><span aria-hidden="true"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.7"
+                >
+                  <path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7" /></svg
+              ></span>
             </button>
             <figcaption>
               <h3>Long walks</h3>
@@ -450,7 +509,18 @@
                 data-full="assets/pilots-live.webp"
                 alt="Twenty One Pilots on stage in Dublin on the Clancy Tour"
                 loading="lazy"
-              /><span aria-hidden="true">⤢</span>
+              /><span aria-hidden="true"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.7"
+                >
+                  <path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7" /></svg
+              ></span>
             </button>
             <figcaption>
               <h3>Twenty One Pilots</h3>
