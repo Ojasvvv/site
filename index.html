@@ -1,181 +1,431 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ojasv kushwah</title>
-<meta name="description" content="Ojasv Kushwah , CS student (AI/ML) at SRM AP. Builds ML platforms and verification tools in Python, C++, C and Go. Likes philosophy, cricket, long walks, twenty one pilots.">
-<meta property="og:title" content="ojasv kushwah">
-<meta property="og:description" content="cs student who builds ml platforms and argues about ethics">
-<meta property="og:image" content="assets/knight.webp">
-<meta property="og:type" content="website">
-<meta name="theme-color" content="#0a0a0b">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext x='1' y='13' font-size='14' fill='%23d8b45a' font-family='monospace'%3E%25%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-<nav>
-  <a class="mark" href="#top">ojasv<span class="cursor">_</span></a>
-  <div class="links">
-    <a href="#work">work</a>
-    <a href="#elsewhere">elsewhere</a>
-    <a href="#contact">contact</a>
-    <a href="https://github.com/Ojasvvv" rel="noopener">github</a>
-  </div>
-</nav>
-
-<main id="top">
-
-  <header class="hero">
-    <img class="hero-art" src="assets/knight.webp" alt="dot-matrix artwork: a knight with a planted sword looking out over a moonlit kingdom">
-    <h1>ojasv&nbsp;kushwah</h1>
-    <p class="sub">cs student at srm ap, ai/ml track, graduating 2029. i work at the
-    intersection of ai, cybersecurity and llms: systems that learn, and stay auditable.</p>
-    <p class="sub2">python · c++ · c · go&nbsp;&nbsp;|&nbsp;&nbsp;llms · rag · mcp · ollama</p>
-    <div class="hero-links">
-      <a href="#work">&gt; the work</a>
-      <a href="mailto:ojasvkushwah1@gmail.com">&gt; say hello</a>
-    </div>
-  </header>
-
-  <section id="work">
-    <h2>work</h2>
-    <p class="section-line">four projects i actually stand behind.</p>
-
-    <div class="row">
-      <span class="num">01</span>
-      <div class="body">
-        <h3>unified ai platform</h3>
-        <p>every ml demo i'd seen fell apart the moment real data showed up, so
-        i built the thing i kept missing: one self-hosted platform for synthetic
-        data generation, tabular automl, llm fine-tuning, vision and rag, all
-        behind a single fastapi backend. adapters for autogluon, unsloth and
-        ultralytics route the job, validate the gpu, keep runs reproducible.
-        retrieval is faiss plus sentence-transformers; the vision engine is
-        pytorch i wrote myself.</p>
-        <p class="meta">fastapi · groq · faiss · sentence-transformers · pytorch · autogluon · unsloth · ultralytics</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ojasv Kushwah — AI/ML &amp; systems</title>
+    <meta
+      name="description"
+      content="Ojasv Kushwah’s portfolio. Machine learning, verification systems, meteor trajectories and a little chess."
+    />
+    <meta name="theme-color" content="#12101b" />
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="stylesheet" href="assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#work">Skip to projects</a>
+    <header class="mast">
+      <div class="wrap nav">
+        <a href="#top" class="brand" aria-label="Ojasv Kushwah, home"
+          ><img src="assets/mark.svg" alt="" /> Ojasv<span>Kushwah</span></a
+        >
+        <nav aria-label="Sections">
+          <a href="#work">Work</a><a href="#profile">Profile</a
+          ><a href="#elsewhere">Elsewhere</a>
+        </nav>
+        <div class="nav-tools">
+          <button
+            id="commands"
+            title="Search this portfolio (Ctrl or Command + K)"
+            aria-label="Search this portfolio"
+          >
+            ⌕ <kbd>⌘ K</kbd></button
+          ><a class="nav-contact" href="#contact"
+            >Get in touch
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+            >
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m2 5 10 8L22 5" /></svg
+          ></a>
+        </div>
       </div>
-      <div class="side">
-        <a class="live" href="https://expo-ojasvvvs-projects.vercel.app" rel="noopener">live ↗</a>
-        <a href="https://github.com/Ojasvvv/Unified-Model-Interface" rel="noopener">repo ↗</a>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <div class="sky" aria-hidden="true"></div>
+        <div class="wrap intro">
+          <div class="hero-copy">
+            <p class="kicker"><i></i> Developer portfolio</p>
+            <h1>OJASV<br />KUSHWAH<span>.</span></h1>
+            <p class="lead">
+              I build machine learning platforms and systems you can verify. CS
+              student on the AI/ML track at SRM AP.
+            </p>
+            <div class="actions">
+              <a class="primary" href="#work"
+                >Explore my work
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                >
+                  <path d="M12 4v16m-7-7 7 7 7-7" /></svg></a
+              ><a class="quiet" href="assets/Ojasv-Kushwah-Resume.pdf" download
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                >
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+                </svg>
+                Résumé</a
+              >
+            </div>
+          </div>
+          <figure class="instrument">
+            <div class="scope">
+              <span class="corner tl"></span><span class="corner br"></span
+              ><canvas
+                id="sculpture"
+                tabindex="0"
+                role="img"
+                aria-label="Exploded compute module. Drag or use left and right arrow keys to rotate."
+              ></canvas
+              ><span aria-hidden="true" class="axis a1">+ Y</span
+              ><span aria-hidden="true" class="axis a2">X +</span>
+            </div>
+            <figcaption>
+              <span>COMPUTE MODULE</span
+              ><span
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                >
+                  <path d="M20 7a9 9 0 1 0 1 9M20 2v6h-6" />
+                </svg>
+                Drag to rotate</span
+              ><button id="assemble" aria-pressed="false">Assemble</button
+              ><button id="pause" aria-pressed="false">Pause</button>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="hero-foot wrap">
+          <span class="ticks"></span><span>SRM AP &nbsp;/&nbsp; India</span
+          ><span>B.Tech &nbsp;/&nbsp; 2025–29</span>
+        </div>
+      </section>
+      <section id="work" class="wrap section">
+        <div class="section-head">
+          <h2>Selected work<span>.</span></h2>
+          <span class="section-note">4 projects</span>
+        </div>
+        <div class="projects">
+          <article class="project p0">
+            <div class="poster">
+              <canvas
+                class="project-art"
+                data-design="0"
+                aria-label="Data pipelines, model training and retrieval"
+                role="img"
+              ></canvas
+              ><span>Machine learning</span>
+            </div>
+            <div class="project-text">
+              <h3>Unified AI Platform</h3>
+              <p>One self-hosted platform for the full ML workflow.</p>
+              <details>
+                <summary>Project notes</summary>
+                <p>
+                  every ml demo i'd seen fell apart the moment real data showed
+                  up, so i built the thing i kept missing: one self-hosted
+                  platform for synthetic data generation, tabular automl, llm
+                  fine-tuning, vision and rag, all behind a single fastapi
+                  backend. adapters for autogluon, unsloth and ultralytics route
+                  the job, validate the gpu, keep runs reproducible. retrieval
+                  is faiss plus sentence-transformers; the vision engine is
+                  pytorch i wrote myself.
+                </p>
+                <div class="workflow">
+                  <label for="workflow">Inspect a workflow</label
+                  ><select id="workflow">
+                    <option>Retrieval</option>
+                    <option>Tabular AutoML</option>
+                    <option>LLM fine-tuning</option>
+                    <option>Vision</option>
+                  </select>
+                  <ol id="stages" aria-live="polite">
+                    <li>Embed with sentence-transformers</li>
+                    <li>Search FAISS</li>
+                    <li>Retrieve context</li>
+                  </ol>
+                </div>
+              </details>
+              <div class="project-links">
+                <a href="https://expo-ojasvvvs-projects.vercel.app">Live demo</a
+                ><a href="https://github.com/Ojasvvv/Unified-Model-Interface"
+                  >GitHub</a
+                >
+              </div>
+            </div>
+          </article>
+          <article class="project p1">
+            <div class="poster">
+              <canvas
+                class="project-art"
+                data-design="1"
+                aria-label="Triangulated meteor trajectory"
+                role="img"
+              ></canvas
+              ><span>Trajectory reconstruction</span>
+            </div>
+            <div class="project-text">
+              <h3>Bolide</h3>
+              <p>
+                Turning ground-station sightings into a meteor’s flight path.
+              </p>
+              <details>
+                <summary>Project notes</summary>
+                <p>
+                  people film meteors, stations log detections, and almost none
+                  of it becomes science. bolide takes messy sightings from
+                  multiple ground stations and reconstructs the actual
+                  trajectory, so you can fly through where the rock came from.
+                  we won orion astrathon at iit mandi with it, and i still think
+                  about meteor physics more than i'd like to admit.
+                </p>
+              </details>
+              <div class="project-links">
+                <a href="https://astrothon.vercel.app">Live demo</a
+                ><a href="https://github.com/Ojasvvv/Astrothon">GitHub</a>
+              </div>
+            </div>
+          </article>
+          <article class="project p2">
+            <div class="poster">
+              <canvas
+                class="project-art"
+                data-design="2"
+                aria-label="Digital signature scan"
+                role="img"
+              ></canvas
+              ><span>Media forensics</span>
+            </div>
+            <div class="project-text">
+              <h3>Hemlock</h3>
+              <p>Tracing where an image came from and what changed.</p>
+              <details>
+                <summary>Project notes</summary>
+                <p>
+                  a media verification system: digital signatures, tamper
+                  detection, provenance tracking, and analysis that flags which
+                  parts of an image were probably manipulated. deepfakes made
+                  "trust but verify" the only sane stance, so i built the verify
+                  part. it took second place at the foss hackathon.
+                </p>
+              </details>
+              <div class="project-links">
+                <a href="https://github.com/Ojasvvv/Hemlock">GitHub</a>
+              </div>
+            </div>
+          </article>
+          <article class="project p3">
+            <div class="poster">
+              <canvas
+                class="project-art"
+                data-design="3"
+                aria-label="Linked reserve verification blocks"
+                role="img"
+              ></canvas
+              ><span>Cryptography</span>
+            </div>
+            <div class="project-text">
+              <h3>ZeroVault</h3>
+              <p>A live view of reserves and the proofs behind them.</p>
+              <details>
+                <summary>Project notes</summary>
+                <p>
+                  crypto exchanges keep asking you to trust their reserves. this
+                  is a proof-of-reserves dashboard that makes trust optional:
+                  zk-style verification, decentralized storage, blockchain
+                  anchoring and live market data, so solvency is something you
+                  watch rather than something you're told. it won the data haven
+                  track at hack srm 7.0.
+                </p>
+              </details>
+              <div class="project-links">
+                <a href="https://github.com/Ojasvvv/zeckonoid">GitHub</a>
+              </div>
+            </div>
+          </article>
+        </div>
+        <p class="aside">
+          Also on my desk: EcoRewards, which won GeeksforGeeks MyFirstHack,
+          Purrist, which judges your screen time, and
+          <a href="https://ojasv.tech">twenty-plus algorithm visualizers</a> I
+          made while procrastinating productively.
+        </p>
+      </section>
+      <section id="profile" class="profile">
+        <div class="wrap section">
+          <div class="section-head">
+            <h2>Profile<span>.</span></h2>
+            <span class="section-note">Education &amp; skills</span>
+          </div>
+          <div class="profile-grid">
+            <div>
+              <h3>SRM University AP</h3>
+              <p>
+                B.Tech in Computer Science and Engineering, AI/ML<br />2025–2029
+                · CGPA 8.6/10
+              </p>
+              <h3>Toolkit</h3>
+              <dl>
+                <dt>Languages</dt>
+                <dd>Python, C++, C, Go</dd>
+                <dt>ML &amp; infrastructure</dt>
+                <dd>
+                  FastAPI, NumPy, Pandas, scikit-learn, Git, GitHub, Linux,
+                  Ollama
+                </dd>
+                <dt>AI &amp; GenAI</dt>
+                <dd>LLMs, RAG, MCP, Hugging Face, local and cloud models</dd>
+                <dt>Foundations &amp; tools</dt>
+                <dd>
+                  OOP in C++ and Java, data structures and algorithms, VS Code,
+                  Cursor, Claude Code
+                </dd>
+              </dl>
+            </div>
+            <div>
+              <h3>Hackathons</h3>
+              <ul class="honors">
+                <li>Orion Astrathon, IIT Mandi<span>Winner</span></li>
+                <li>9Hacks, Next Tech Lab<span>Winner</span></li>
+                <li>GeeksforGeeks MyFirstHack<span>Winner</span></li>
+                <li>FOSS Hackathon<span>Second place</span></li>
+                <li>HackSpark 2.0<span>2nd runner-up</span></li>
+                <li>HackSRM 7.0<span>Special mention</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="elsewhere" class="section wrap">
+        <div class="section-head">
+          <h2>Elsewhere<span>.</span></h2>
+          <span class="section-note">Off the clock</span>
+        </div>
+        <div class="chess">
+          <div>
+            <p class="kicker">Chess study</p>
+            <h3>The knight’s move.</h3>
+            <p>
+              I love playing chess as much as I love watching it. Arjun Erigaisi
+              is my favorite player.
+            </p>
+            <p>Can you get the knight from b1 to e4 in two moves?</p>
+            <button id="reset">Reset board</button>
+            <p role="status" id="chess-status">
+              White to move. Choose a highlighted square.
+            </p>
+          </div>
+          <div
+            id="board"
+            role="group"
+            aria-label="Interactive knight puzzle"
+          ></div>
+        </div>
+        <div class="interests">
+          <figure>
+            <img
+              loading="lazy"
+              src="assets/philosophy.webp"
+              alt="dot-matrix render of the philosophy meme"
+            />
+            <figcaption>
+              <h3>philosophy &amp; ethics</h3>
+              <p>
+                i read it, then i argue about it. most design fights are ethics
+                fights wearing a hoodie, and i'd rather have them early.
+              </p>
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              loading="lazy"
+              src="assets/cricket.webp"
+              alt="dot-matrix render of a cricket match"
+            />
+            <figcaption>
+              <h3>cricket</h3>
+              <p>
+                i play it, i watch it, i lose whole weekends to it. csk,
+                obviously.
+              </p>
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              loading="lazy"
+              src="assets/walk.webp"
+              alt="dot-matrix render of a penguin walking on a night beach"
+            />
+            <figcaption>
+              <h3>walking</h3>
+              <p>
+                long walks, no destination. most of my better thinking happens
+                around kilometer four.
+              </p>
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              loading="lazy"
+              src="assets/music.webp"
+              alt="dot-matrix render of a cat with headphones"
+            />
+            <figcaption>
+              <h3>twenty&nbsp;one&nbsp;pilots</h3>
+              <p>
+                favorite band since ride made ukuleles and existential dread
+                sound like a reasonable combination.
+              </p>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+    </main>
+    <footer id="contact">
+      <div class="wrap section">
+        <p class="kicker">Contact</p>
+        <h2>Say hello<span>.</span></h2>
+        <a class="email" href="mailto:ojasvkushwah1@gmail.com"
+          >ojasvkushwah1@gmail.com</a
+        >
+        <div class="footer-links">
+          <a href="https://github.com/Ojasvvv">GitHub</a
+          ><a href="https://linkedin.com/in/ojasvv">LinkedIn</a
+          ><a href="assets/Ojasv-Kushwah-Resume.pdf" download>Download résumé</a
+          ><a href="#top">Back to top ↑</a>
+        </div>
       </div>
-    </div>
-
-    <div class="row">
-      <span class="num">02</span>
-      <div class="body">
-        <h3>bolide <span class="aka">(astrothon)</span></h3>
-        <p>people film meteors, stations log detections, and almost none of it
-        becomes science. bolide takes messy sightings from multiple ground
-        stations and reconstructs the actual trajectory, so you can fly through
-        where the rock came from. we won orion astrathon at iit mandi with it,
-        and i still think about meteor physics more than i'd like to admit.</p>
-        <p class="award">winner: orion astrathon, iit mandi</p>
+    </footer>
+    <dialog id="palette" aria-labelledby="palette-title">
+      <div class="palette-head">
+        <h2 id="palette-title">Jump to…</h2>
+        <button id="close-menu" aria-label="Close menu">Esc</button>
       </div>
-      <div class="side">
-        <a class="live" href="https://astrothon.vercel.app" rel="noopener">live ↗</a>
-        <a href="https://github.com/Ojasvvv/Astrothon" rel="noopener">repo ↗</a>
-      </div>
-    </div>
-
-    <div class="row">
-      <span class="num">03</span>
-      <div class="body">
-        <h3>hemlock</h3>
-        <p>a media verification system: digital signatures, tamper detection,
-        provenance tracking, and analysis that flags which parts of an image
-        were probably manipulated. deepfakes made "trust but verify" the only
-        sane stance, so i built the verify part. it took second place at the
-        foss hackathon.</p>
-        <p class="award">second place: foss hackathon</p>
-      </div>
-      <div class="side">
-        <a href="https://github.com/Ojasvvv/Hemlock" rel="noopener">repo ↗</a>
-      </div>
-    </div>
-
-    <div class="row">
-      <span class="num">04</span>
-      <div class="body">
-        <h3>zerovault</h3>
-        <p>crypto exchanges keep asking you to trust their reserves. this is a
-        proof-of-reserves dashboard that makes trust optional: zk-style
-        verification, decentralized storage, blockchain anchoring and live
-        market data, so solvency is something you watch rather than something
-        you're told. it won the data haven track at hack srm 7.0.</p>
-        <p class="award">winner: data haven track, hack srm 7.0</p>
-      </div>
-      <div class="side">
-        <a href="https://github.com/Ojasvvv/zeckonoid" rel="noopener">repo ↗</a>
-      </div>
-    </div>
-
-    <p class="also">besides those: ecorewards turned waste into value and won
-    geeksforgeeks myfirsthack, purrist judges your screen time (it's right),
-    and this domain hosts twenty-plus algorithm visualizers i made while
-    procrastinating productively.</p>
-
-    <p class="stack-strip">tools, daily: python · c++ · c · go&nbsp;&nbsp;|&nbsp;&nbsp;fastapi · numpy · pandas · scikit-learn · git · linux · ollama&nbsp;&nbsp;|&nbsp;&nbsp;llms · rag · mcp · hugging face · local and cloud models&nbsp;&nbsp;|&nbsp;&nbsp;oop · ds/algo</p>
-  </section>
-
-  <section id="elsewhere">
-    <h2>elsewhere</h2>
-    <p class="section-line">the rest of the person.</p>
-
-    <div class="tiles">
-      <figure class="tile">
-        <img src="assets/philosophy.webp" alt="dot-matrix render of the philosophy meme">
-        <figcaption>
-          <strong>philosophy &amp; ethics</strong>
-          i read it, then i argue about it. most design fights are ethics
-          fights wearing a hoodie, and i'd rather have them early.
-        </figcaption>
-      </figure>
-      <figure class="tile">
-        <img src="assets/cricket.webp" alt="dot-matrix render of a cricket match">
-        <figcaption>
-          <strong>cricket</strong>
-          i play it, i watch it, i lose whole weekends to it. csk, obviously.
-        </figcaption>
-      </figure>
-      <figure class="tile">
-        <img src="assets/walk.webp" alt="dot-matrix render of a penguin walking on a night beach">
-        <figcaption>
-          <strong>walking</strong>
-          long walks, no destination. most of my better thinking happens
-          around kilometer four.
-        </figcaption>
-      </figure>
-      <figure class="tile">
-        <img src="assets/music.webp" alt="dot-matrix render of a cat with headphones">
-        <figcaption>
-          <strong>twenty&nbsp;one&nbsp;pilots</strong>
-          favorite band since ride made ukuleles and existential dread sound
-          like a reasonable combination.
-        </figcaption>
-      </figure>
-    </div>
-
-    <div class="gallery">
-      <img src="assets/somewhere.webp" alt="dot-matrix render of a dog riding beneath a starburst">
-      <img src="assets/freddy.webp" alt="dot-matrix render of an animatronic bear with a microphone">
-    </div>
-  </section>
-
-  <section id="contact">
-    <h2>contact</h2>
-    <p class="section-line">say hi, or check the receipts.</p>
-    <div class="contact-list">
-      <a href="mailto:ojasvkushwah1@gmail.com">ojasvkushwah1@gmail.com</a>
-      <a href="https://github.com/Ojasvvv" rel="noopener">github.com/Ojasvvv</a>
-      <a href="https://linkedin.com/in/ojasvv" rel="noopener">linkedin.com/in/ojasvv</a>
-      <span>cv on request</span>
-    </div>
-  </section>
-
-</main>
-
-
-</body>
+      <label for="query">Find a project or section</label
+      ><input
+        id="query"
+        autocomplete="off"
+        placeholder="Try Hemlock or chess"
+      />
+      <div id="results"></div>
+    </dialog>
+  </body>
 </html>
