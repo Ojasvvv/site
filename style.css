@@ -342,10 +342,14 @@ h2 {
   gap: 34px 26px;
 }
 .project {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   border: 1px solid var(--line);
   background: var(--panel);
 }
 .poster {
+  flex: none;
   position: relative;
   height: clamp(190px, 19vw, 290px);
   overflow: hidden;
@@ -367,6 +371,11 @@ h2 {
   border-radius: 2px;
 }
 .project-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
   padding: 24px;
 }
 .project-text h3,
@@ -394,6 +403,8 @@ dd,
   max-width: 68ch;
 }
 .project-links {
+  width: 100%;
+  margin-top: auto;
   border-top: 1px solid var(--line);
   padding-top: 0.8rem;
 }
@@ -772,38 +783,52 @@ dialog input {
   }
 }
 
-/* Interactive project covers, the chess study and photographic prints. */
-.launch {
-  position: absolute;
-  right: 15px;
-  bottom: 15px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: #151019ed;
-  border: 1px solid #dbc5e479;
-  border-radius: 50px;
-  color: white;
-  font: 400 0.8rem var(--mono);
-  padding: 7px 13px;
+/* Chess portrait and photographic prints. */
+.chess {
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 0.87fr);
+  gap: clamp(24px, 4.3vw, 78px);
+  background: linear-gradient(115deg, #211824, #2a2130 65%, #201b26);
 }
-.launch em {
-  color: #ffbc99;
-  font: 1.2rem/1 var(--body);
+.chess-portrait {
+  margin: 0;
 }
-#elsewhere .chess {
-  background:
-    linear-gradient(
-      90deg,
-      #211928fa 5%,
-      #211928ef 35%,
-      #21192860 65%,
-      #211928e6 98%
-    ),
-    url("assets/chess-study.webp") center 48% / cover;
-  grid-template-columns: minmax(0, 1fr) minmax(170px, 0.58fr);
-  gap: 15%;
-  border-color: #5c4b64;
+.chess-portrait img {
+  width: 100%;
+  height: auto;
+  display: block;
+  box-shadow:
+    0 0 0 1px #ffffff19,
+    0 12px 28px -16px #050308;
+}
+.chess-portrait figcaption {
+  margin-top: 1rem;
+  padding-left: 1rem;
+  border-left: 2px solid #ae816a;
+  max-width: 44ch;
+  color: #e4dbe5;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.chess-play {
+  width: min(100%, 380px);
+  justify-self: center;
+  min-width: 0;
+}
+.chess-play .kicker {
+  margin: 0 0 0.45rem;
+}
+.chess-play .chess-brief {
+  margin: 0.7rem 0 1rem;
+  max-width: 44ch;
+}
+.chess-play #board {
+  width: 100%;
+}
+.chess-play .puzzle-actions {
+  margin-top: 12px;
+}
+.chess-play #chess-status {
+  margin: 0.7rem 0 0;
 }
 .chess p {
   max-width: 37ch;
@@ -846,8 +871,10 @@ dialog input {
   object-fit: cover;
   transition: transform 0.6s;
 }
-.photo-open:hover img {
-  transform: scale(1.04);
+@media (hover: hover) {
+  .photo-open:hover img {
+    transform: scale(1.04);
+  }
 }
 .photo-open span {
   position: absolute;
@@ -893,8 +920,7 @@ dialog input {
   overflow: auto;
 }
 .exhibit header,
-.photo-controls,
-.experiment-input {
+.photo-controls {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -921,26 +947,6 @@ dialog input {
 }
 .exhibit[open] {
   animation: focus-in 0.2s both;
-}
-#lab-plot {
-  display: block;
-  width: 100%;
-  height: clamp(180px, 27vw, 292px);
-  background: #16131b;
-  margin: 18px 0;
-}
-#lab-value {
-  flex: 1;
-  min-width: 60px;
-  accent-color: var(--orange);
-}
-.experiment-input {
-  flex-wrap: wrap;
-  font: 0.85rem var(--mono);
-}
-#lab-readout {
-  width: 100%;
-  color: var(--orange);
 }
 #photo-large {
   width: 100%;
@@ -977,23 +983,6 @@ dialog input {
   }
 }
 
-button.poster {
-  width: 100%;
-  padding: 0;
-  text-align: left;
-  border: 0;
-  display: block;
-  background: var(--panel);
-  color: var(--paper);
-}
-button.poster canvas {
-  transition: transform 0.4s ease-out;
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  button.poster:hover canvas {
-    transform: scale(1.025);
-  }
-}
 .puzzle-actions {
   display: flex;
   gap: 10px;
@@ -1058,13 +1047,9 @@ button.poster canvas {
   line-height: 1;
 }
 @media (max-width: 760px) {
-  #elsewhere .chess {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    background:
-      linear-gradient(90deg, #201827f0 0%, #201827b8 58%, #20182747),
-      url("assets/chess-study.webp") right top/auto 310px no-repeat,
-      #241d2b;
+  .chess {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
   .chess #board {
     width: min(100%, 380px);
@@ -1086,15 +1071,8 @@ button.poster canvas {
   .instrument figcaption button {
     min-width: 46px;
   }
-  .launch {
-    font-size: 0.7rem;
-    padding: 5px 9px;
-  }
   .photo-controls {
     gap: 4px;
-  }
-  .experiment-input input {
-    min-height: 32px;
   }
   .exhibit button {
     min-height: 40px;
@@ -1106,9 +1084,6 @@ button.poster canvas {
   }
   .chess {
     padding: 18px 12px;
-  }
-  .chess > div:first-child {
-    padding: 2px 5px;
   }
   .print h3 {
     margin: 10px 0 5px;
@@ -1136,8 +1111,7 @@ button.poster canvas {
 }
 @media (prefers-reduced-motion: reduce) {
   .exhibit[open],
-  .photo-open img,
-  button.poster canvas {
+  .photo-open img {
     animation: none;
     transition: none;
   }
@@ -1151,5 +1125,79 @@ button.poster canvas {
   }
   .print {
     contain-intrinsic-size: none auto 350px;
+  }
+}
+
+::selection {
+  background: #fac19c;
+  color: #221723;
+}
+.project-text summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  list-style: none;
+  font-weight: 600;
+}
+.project-text summary::-webkit-details-marker {
+  display: none;
+}
+.project-text summary::before {
+  content: "";
+  border: solid var(--orange);
+  border-width: 0 1.5px 1.5px 0;
+  width: 6px;
+  height: 6px;
+  transform: rotate(-45deg);
+  transition: transform 0.16s ease-out;
+}
+.project-text details[open] summary::before {
+  transform: rotate(45deg);
+}
+.project-links a,
+.footer-links a,
+.aside a,
+.email {
+  text-decoration-thickness: 1px;
+  text-decoration-color: #948394;
+  text-underline-offset: 0.23em;
+}
+.project-links a:hover,
+.footer-links a:hover,
+.aside a:hover,
+.email:hover {
+  text-decoration-color: currentColor;
+}
+.section-head h2,
+.print h3 {
+  text-wrap: balance;
+}
+.hero .lead,
+.project-text p,
+.chess p,
+.chess-portrait figcaption,
+.print p {
+  text-wrap: pretty;
+}
+.square:focus-visible {
+  outline: 2px solid #ffb482;
+  outline-offset: -3px;
+  z-index: 1;
+}
+:where(.puzzle-actions, .instrument figcaption, .photo-controls)
+  button:not(:disabled):active {
+  transform: translateY(1px);
+}
+@media (hover: hover) {
+  :where(.puzzle-actions, .instrument figcaption, .photo-controls)
+    button:not(:disabled):hover {
+    border-color: #dbc1b9;
+    color: #ffe5cf;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-text summary::before {
+    transition: none;
   }
 }

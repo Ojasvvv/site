@@ -128,21 +128,15 @@
         </div>
         <div class="projects">
           <article class="project p0">
-            <button
-              class="poster"
-              data-lab="0"
-              aria-haspopup="dialog"
-              aria-label="Fit a model, interactive sample"
-            >
+            <div class="poster">
               <canvas
                 class="project-art"
                 data-design="0"
                 aria-label="Data pipelines, model training and retrieval"
                 role="img"
               ></canvas
-              ><span>Machine learning</span
-              ><b class="launch"><em aria-hidden="true">▷</em> Fit a model</b>
-            </button>
+              ><span>Machine learning</span>
+            </div>
             <div class="project-text">
               <h3>Unified AI Platform</h3>
               <p>One self-hosted platform for the full ML workflow.</p>
@@ -182,23 +176,15 @@
             </div>
           </article>
           <article class="project p1">
-            <button
-              class="poster"
-              data-lab="1"
-              aria-haspopup="dialog"
-              aria-label="Trace a flight, interactive sample"
-            >
+            <div class="poster">
               <canvas
                 class="project-art"
                 data-design="1"
                 aria-label="Triangulated meteor trajectory"
                 role="img"
               ></canvas
-              ><span>Trajectory reconstruction</span
-              ><b class="launch"
-                ><em aria-hidden="true">▷</em> Trace a flight</b
-              >
-            </button>
+              ><span>Trajectory reconstruction</span>
+            </div>
             <div class="project-text">
               <h3>Bolide</h3>
               <p>
@@ -222,23 +208,15 @@
             </div>
           </article>
           <article class="project p2">
-            <button
-              class="poster"
-              data-lab="2"
-              aria-haspopup="dialog"
-              aria-label="Check a fingerprint, interactive sample"
-            >
+            <div class="poster">
               <canvas
                 class="project-art"
                 data-design="2"
                 aria-label="Digital signature scan"
                 role="img"
               ></canvas
-              ><span>Media forensics</span
-              ><b class="launch"
-                ><em aria-hidden="true">▷</em> Check a fingerprint</b
-              >
-            </button>
+              ><span>Media forensics</span>
+            </div>
             <div class="project-text">
               <h3>Hemlock</h3>
               <p>Tracing where an image came from and what changed.</p>
@@ -258,23 +236,15 @@
             </div>
           </article>
           <article class="project p3">
-            <button
-              class="poster"
-              data-lab="3"
-              aria-haspopup="dialog"
-              aria-label="Test reserve coverage, interactive sample"
-            >
+            <div class="poster">
               <canvas
                 class="project-art"
                 data-design="3"
                 aria-label="Linked reserve verification blocks"
                 role="img"
               ></canvas
-              ><span>Cryptography</span
-              ><b class="launch"
-                ><em aria-hidden="true">▷</em> Test reserve coverage</b
-              >
-            </button>
+              ><span>Cryptography</span>
+            </div>
             <div class="project-text">
               <h3>ZeroVault</h3>
               <p>A live view of reserves and the proofs behind them.</p>
@@ -353,17 +323,32 @@
           <span class="section-note">Off the clock</span>
         </div>
         <div class="chess">
-          <div>
-            <p class="kicker">Chess study</p>
-            <h3>Mate in two.</h3>
-            <p>
+          <figure class="chess-portrait">
+            <img
+              src="assets/chess-study.webp"
+              width="900"
+              height="600"
+              fetchpriority="low"
+              decoding="async"
+              alt="A carved ebony knight on a wooden chessboard, lit along its mane."
+            />
+            <figcaption>
               I love playing chess as much as I love watching it. Arjun Erigaisi
               is my favorite player.
-            </p>
-            <p>
+            </figcaption>
+          </figure>
+          <div class="chess-play">
+            <p class="kicker">Chess study</p>
+            <h3>Mate in two.</h3>
+            <p class="chess-brief">
               White to move. Find the only move that forces mate on your next
               turn. Black will play the reply.
             </p>
+            <div
+              id="board"
+              role="group"
+              aria-label="White to play and mate in two"
+            ></div>
             <div class="puzzle-actions">
               <button id="hint">Hint</button
               ><button id="reset">Reset puzzle</button>
@@ -373,11 +358,6 @@
               Select a white piece to see its legal moves.
             </p>
           </div>
-          <div
-            id="board"
-            role="group"
-            aria-label="White to play and mate in two"
-          ></div>
         </div>
         <div class="interests">
           <figure class="print">
@@ -511,26 +491,6 @@
         </div>
       </div>
     </footer>
-    <dialog id="lab" class="exhibit" aria-labelledby="lab-title">
-      <header>
-        <span class="kicker">Project experiment</span
-        ><button data-close aria-label="Close experiment">Close ×</button>
-      </header>
-      <h2 id="lab-title"></h2>
-      <p id="lab-desc"></p>
-      <canvas
-        id="lab-plot"
-        aria-label="Interactive sample visualization"
-        role="img"
-      ></canvas>
-      <div class="experiment-input">
-        <label for="lab-value" id="lab-label"></label
-        ><input type="range" id="lab-value" /><output
-          for="lab-value"
-          id="lab-readout"
-        ></output>
-      </div>
-    </dialog>
     <dialog id="viewer" class="exhibit" aria-labelledby="photo-title">
       <header>
         <span class="kicker">Off the clock</span
