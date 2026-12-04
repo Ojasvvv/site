@@ -396,68 +396,6 @@ function poster(surface) {
 for (const surface of document.querySelectorAll(".project-art"))
   new ResizeObserver(() => poster(surface)).observe(surface);
 
-const board = document.querySelector("#board"),
-  statusText = document.querySelector("#chess-status");
-let knight = [1, 0],
-  moves = 0;
-const squareName = (x, y) => String.fromCharCode(97 + x) + (y + 1);
-function drawBoard() {
-  board.replaceChildren();
-  const finished = knight[0] === 4 && knight[1] === 3;
-  for (let y = 7; y >= 0; y--)
-    for (let x = 0; x < 8; x++) {
-      const sq = document.createElement("button"),
-        here = x === knight[0] && y === knight[1],
-        goal = x === 4 && y === 3;
-      const legal =
-        !finished && Math.abs((x - knight[0]) * (y - knight[1])) === 2;
-      const name = squareName(x, y);
-      sq.className = [
-        "square",
-        (x + y) % 2 ? "" : "dark",
-        legal ? "move" : "",
-        goal ? "goal" : "",
-      ].join(" ");
-      sq.disabled = !legal;
-      sq.textContent = here ? "♞" : "";
-      sq.setAttribute(
-        "aria-label",
-        name +
-          (here ? ", knight" : "") +
-          (goal ? ", target" : "") +
-          (legal ? ", move here" : ""),
-      );
-      if (here || goal) {
-        const label = document.createElement("small");
-        label.textContent = name;
-        sq.append(label);
-      }
-      sq.onclick = () => {
-        knight = [x, y];
-        moves++;
-        drawBoard();
-        statusText.textContent = goal
-          ? "Reached e4 in " +
-            moves +
-            (moves === 2
-              ? " moves. Nicely played!"
-              : " moves. Try the two-move route.")
-          : "Knight on " + name + ". Choose your next square.";
-        (
-          board.querySelector(".move") || document.querySelector("#reset")
-        ).focus({ preventScroll: true });
-      };
-      board.append(sq);
-    }
-}
-document.querySelector("#reset").onclick = () => {
-  knight = [1, 0];
-  moves = 0;
-  drawBoard();
-  statusText.textContent = "White to move. Choose a highlighted square.";
-};
-drawBoard();
-
 const pipelines = {
   Retrieval: [
     "Embed with sentence-transformers",
@@ -523,6 +461,7 @@ function listResults() {
     results.textContent = "No matches. Try another project or section.";
 }
 function openMenu() {
+  if (document.querySelector("dialog[open]")) return;
   query.value = "";
   listResults();
   dialog.showModal();

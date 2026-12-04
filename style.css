@@ -771,3 +771,385 @@ dialog input {
     gap: 0.65rem;
   }
 }
+
+/* Interactive project covers, the chess study and photographic prints. */
+.launch {
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #151019ed;
+  border: 1px solid #dbc5e479;
+  border-radius: 50px;
+  color: white;
+  font: 400 0.8rem var(--mono);
+  padding: 7px 13px;
+}
+.launch em {
+  color: #ffbc99;
+  font: 1.2rem/1 var(--body);
+}
+#elsewhere .chess {
+  background:
+    linear-gradient(
+      90deg,
+      #211928fa 5%,
+      #211928ef 35%,
+      #21192860 65%,
+      #211928e6 98%
+    ),
+    url("assets/chess-study.webp") center 48% / cover;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 0.58fr);
+  gap: 15%;
+  border-color: #5c4b64;
+}
+.chess p {
+  max-width: 37ch;
+  color: #e5dce8;
+}
+.interests {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(20px, 3vw, 50px);
+  margin-top: clamp(30px, 4vw, 64px);
+  align-items: start;
+}
+.print {
+  background: #ede7dd;
+  color: #231e23;
+  padding: clamp(10px, 1vw, 16px);
+  box-shadow: 0 8px 20px #0003;
+}
+.print:nth-child(2n) {
+  transform: translateY(28px);
+}
+.print figcaption {
+  padding: 4px 7px 7px;
+}
+.photo-open {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: #302734;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.photo-open img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.98;
+  display: block;
+  object-fit: cover;
+  transition: transform 0.6s;
+}
+.photo-open:hover img {
+  transform: scale(1.04);
+}
+.photo-open span {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1c1721c9;
+  color: #fff;
+  font-size: 20px;
+}
+.print:first-child img {
+  object-position: 50% 22%;
+}
+.print h3 {
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+.print p {
+  color: #4b4049;
+  max-width: 60ch;
+}
+.credit {
+  display: block;
+  font: 0.68rem/1.5 var(--mono);
+  margin-top: 14px;
+}
+.credit a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.print a:hover {
+  color: #814324;
+}
+.exhibit {
+  width: min(740px, 94vw);
+  max-height: 90dvh;
+  padding: clamp(15px, 3vw, 32px);
+  overflow: auto;
+}
+.exhibit header,
+.photo-controls,
+.experiment-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.exhibit header {
+  margin-bottom: 14px;
+}
+.exhibit .kicker {
+  margin: 0;
+}
+.exhibit button {
+  background: #322937;
+  border: 1px solid #6f5e76;
+  color: #fff;
+  padding: 6px 12px;
+}
+.exhibit h2 {
+  font-size: clamp(2.4rem, 5vw, 4.2rem);
+}
+.exhibit p {
+  color: #d1c7d4;
+  margin: 12px 0;
+}
+.exhibit[open] {
+  animation: focus-in 0.2s both;
+}
+#lab-plot {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 27vw, 292px);
+  background: #16131b;
+  margin: 18px 0;
+}
+#lab-value {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--orange);
+}
+.experiment-input {
+  flex-wrap: wrap;
+  font: 0.85rem var(--mono);
+}
+#lab-readout {
+  width: 100%;
+  color: var(--orange);
+}
+#photo-large {
+  width: 100%;
+  height: min(47vh, 440px);
+  object-fit: contain;
+  background: #151217;
+}
+.photo-controls {
+  margin-top: 13px;
+  text-align: center;
+}
+.photo-controls h2 {
+  font-size: clamp(1.8rem, 4vw, 3.2rem);
+}
+.photo-controls button {
+  border-radius: 50%;
+  min-width: 38px;
+}
+#photo-credit {
+  font: 0.74rem var(--mono);
+  color: #cfbfda;
+}
+#photo-credit a {
+  text-decoration: underline;
+}
+@keyframes focus-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+button.poster {
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  border: 0;
+  display: block;
+  background: var(--panel);
+  color: var(--paper);
+}
+button.poster canvas {
+  transition: transform 0.4s ease-out;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button.poster:hover canvas {
+    transform: scale(1.025);
+  }
+}
+.puzzle-actions {
+  display: flex;
+  gap: 10px;
+}
+.puzzle-actions button {
+  border: 1px solid #8d7897;
+  border-radius: 3px;
+  background: #2d2534;
+  color: #fff;
+  padding: 0.6rem 1rem;
+  min-height: 44px;
+}
+.puzzle-actions button:disabled {
+  opacity: 0.5;
+}
+.chess .move-line {
+  font: 400 0.9rem/1.5 var(--mono);
+  color: var(--orange);
+  margin-bottom: 0.4rem;
+}
+.move-line:empty {
+  display: none;
+}
+#chess-status {
+  min-height: 2.8em;
+  max-width: 42ch;
+}
+.square {
+  font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", serif;
+  font-size: clamp(1.3rem, 2.5vw, 2.4rem);
+}
+.square .white-piece {
+  color: #fff7e7;
+  -webkit-text-stroke: 0.8px #392a38;
+  text-shadow: 0 1px 1px #251c26;
+}
+.square .black-piece {
+  color: #291e30;
+}
+.square.selected {
+  box-shadow: inset 0 0 0 3px #ff9459;
+  background: #d9ad92;
+}
+.square.available:after {
+  content: "";
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: #573b56;
+  border: 1px solid #fcd9bc;
+}
+.square.available:has(span):after {
+  inset: 2px;
+  border: 3px solid #e18752;
+  background: transparent;
+}
+.square small {
+  font-size: 0.58rem;
+  left: 2px;
+  right: auto;
+  bottom: 1px;
+  line-height: 1;
+}
+@media (max-width: 760px) {
+  #elsewhere .chess {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    background:
+      linear-gradient(90deg, #201827f0 0%, #201827b8 58%, #20182747),
+      url("assets/chess-study.webp") right top/auto 310px no-repeat,
+      #241d2b;
+  }
+  .chess #board {
+    width: min(100%, 380px);
+  }
+  .square {
+    font-size: clamp(1.4rem, 7vw, 2.3rem);
+  }
+  .interests {
+    gap: 20px;
+  }
+  .print:nth-child(2n) {
+    transform: none;
+  }
+  .instrument figcaption button,
+  .photo-controls button,
+  #commands {
+    min-height: 40px;
+  }
+  .instrument figcaption button {
+    min-width: 46px;
+  }
+  .launch {
+    font-size: 0.7rem;
+    padding: 5px 9px;
+  }
+  .photo-controls {
+    gap: 4px;
+  }
+  .experiment-input input {
+    min-height: 32px;
+  }
+  .exhibit button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 540px) {
+  .interests {
+    grid-template-columns: 1fr;
+  }
+  .chess {
+    padding: 18px 12px;
+  }
+  .chess > div:first-child {
+    padding: 2px 5px;
+  }
+  .print h3 {
+    margin: 10px 0 5px;
+  }
+  .print p {
+    font-size: 1rem;
+  }
+  .scope {
+    aspect-ratio: 1.76;
+  }
+  .hero .instrument figcaption {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+  .instrument figcaption > span:first-child {
+    letter-spacing: 0.04em;
+  }
+  .hero .actions {
+    gap: 1rem;
+  }
+  .print {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 350px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exhibit[open],
+  .photo-open img,
+  button.poster canvas {
+    animation: none;
+    transition: none;
+  }
+}
+.print {
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .interests {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .print {
+    contain-intrinsic-size: none auto 350px;
+  }
+}
