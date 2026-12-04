@@ -50,154 +50,272 @@ function onTop(x, z, y, draw) {
   draw();
   ctx.restore();
 }
-function plate(x, z, y, w, d, h, colors, paint) {
-  const corners = [
-    [x - w / 2, z - d / 2],
-    [x + w / 2, z - d / 2],
-    [x + w / 2, z + d / 2],
-    [x - w / 2, z + d / 2],
-  ];
-  const top = corners.map(([a, b]) => project(a, b, y));
-  const base = corners.map(([a, b]) => project(a, b, y - h));
-  const sides = [0, 1, 2, 3].sort(
-    (a, b) => top[a][1] + top[(a + 1) % 4][1] - top[b][1] - top[(b + 1) % 4][1],
-  );
-  for (const i of sides) {
-    const j = (i + 1) % 4;
-    polygon([base[i], base[j], top[j], top[i]], colors[1 + (i % 2)]);
-  }
-  polygon(top, colors[0], colors[3]);
-  if (paint) onTop(x, z, y, paint);
+// Bake the fine lithography once. Rotation only projects the three package surfaces.
+function surfaceTexture(paint) {
+  const surface = document.createElement("canvas");
+  surface.width = surface.height = 640;
+  const pen = surface.getContext("2d");
+  pen.scale(5, 5);
+  pen.translate(64, 64);
+  paint(pen);
+  return surface;
 }
-function circuitry() {
-  ctx.lineWidth = 0.72;
+const substrate = surfaceTexture((p) => {
+  p.fillStyle = "#282b36";
+  p.fillRect(-64, -64, 128, 128);
   for (let side = 0; side < 4; side++) {
-    ctx.save();
-    ctx.rotate((side * Math.PI) / 2);
-    for (let i = 0; i < 29; i++) {
-      const x = -51 + i * 3.55,
-        bend = 37 + (i % 6) * 3;
-      ctx.strokeStyle = ["#aa7e95", "#d89773", "#886785", "#d6a48e"][i % 4];
-      ctx.beginPath();
-      ctx.moveTo(x * 0.58, 22);
-      ctx.lineTo(x * 0.58, bend - 9);
-      ctx.lineTo(x, bend);
-      ctx.lineTo(x, 58);
-      ctx.stroke();
-      ctx.fillStyle = "#ffcb9a";
-      ctx.fillRect(x - 1.05, 57, 2.1, 4);
+    p.save();
+    p.rotate((side * Math.PI) / 2);
+    for (let i = 0; i < 38; i++) {
+      const x = (i - 18.5) * 2.8,
+        d = 26 + (i % 7) * 2.7;
+      p.strokeStyle = ["#c9946c", "#706c7c", "#967e6c", "#d0a487"][i % 4];
+      p.lineWidth = 0.5;
+      p.beginPath();
+      p.moveTo(x * 0.52, 13);
+      p.lineTo(x * 0.52, d);
+      p.lineTo(x, d + Math.abs(x) * 0.23);
+      p.lineTo(x, 57);
+      p.stroke();
+      p.fillStyle = "#d8b189";
+      p.fillRect(x - 0.65, 56, 1.3, 5.5);
+      p.fillStyle = "#524457";
+      p.fillRect(x - 0.35, d - 1, 0.7, 2);
     }
-    ctx.restore();
+    p.fillStyle = "#14151d";
+    p.fillRect(-19, 41, 38, 6);
+    for (let i = -17; i <= 17; i += 2) {
+      p.fillStyle = "#a99384";
+      p.fillRect(i, 40, 1, 2);
+      p.fillRect(i, 46, 1, 2);
+    }
+    for (const x of [-55, 55]) {
+      p.strokeStyle = "#c8ab85";
+      p.lineWidth = 1.2;
+      p.beginPath();
+      p.arc(x, 54, 3.1, 0, Math.PI * 2);
+      p.stroke();
+    }
+    p.restore();
+  }
+});
+const socket = surfaceTexture((p) => {
+  p.fillStyle = "#a68e7d";
+  p.fillRect(-64, -64, 128, 128);
+  p.fillStyle = "#30303a";
+  p.fillRect(-58, -58, 116, 116);
+  for (let row = -13; row <= 13; row++)
+    for (let column = -13; column <= 13; column++) {
+      if (Math.abs(row) < 4 && Math.abs(column) < 5) continue;
+      const x = column * 4.15,
+        y = row * 4.15;
+      p.fillStyle = "#181720";
+      p.fillRect(x - 1.2, y - 1.1, 2.6, 2.6);
+      p.fillStyle = (column + row) % 6 === 0 ? "#ffe0aa" : "#c9aa86";
+      p.fillRect(x - 0.8, y - 1, 1.5, 1.2);
+    }
+  p.strokeStyle = "#ab8a70";
+  p.lineWidth = 0.7;
+  p.strokeRect(-19, -14, 38, 28);
+  for (let i = -2; i <= 2; i++) {
+    p.fillStyle = "#ab9b94";
+    p.fillRect(i * 6 - 1.5, -7, 3, 14);
+  }
+});
+const silicon = surfaceTexture((p) => {
+  p.fillStyle = "#2d2b3b";
+  p.fillRect(-64, -64, 128, 128);
+  for (let r = 0; r < 4; r++)
+    for (let k = 0; k < 4; k++) {
+      const x = -58 + k * 29.5,
+        y = -57 + r * 29;
+      const color = p.createLinearGradient(x, y, x + 24, y + 26);
+      color.addColorStop(
+        0,
+        ["#b38cbc", "#aa9c8a", "#c58c81", "#89a2af"][(k + r) % 4],
+      );
+      color.addColorStop(0.48, "#594959");
+      color.addColorStop(1, "#bcada0");
+      p.fillStyle = color;
+      p.fillRect(x, y, 27, 26.7);
+      p.strokeStyle = "#302b38";
+      p.lineWidth = 0.35;
+      for (let j = 2; j < 26; j += 1.55) {
+        p.beginPath();
+        p.moveTo(x + j, y + 1);
+        p.lineTo(x + j, y + 18);
+        p.lineTo(x + j - 1, y + 21);
+        p.stroke();
+      }
+      p.fillStyle = "#3b3744";
+      p.fillRect(x + 1, y + 20, 10, 5);
+      p.fillStyle = "#e0aea6";
+      for (let j = 0; j < 6; j++) p.fillRect(x + 13 + j * 2, y + 21, 1, 4);
+    }
+  p.strokeStyle = "#c1a4aa";
+  p.lineWidth = 0.7;
+  p.strokeRect(-60, -60, 120, 120);
+});
+const cap = surfaceTexture((p) => {
+  const metal = p.createLinearGradient(-64, -52, 64, 40);
+  for (const [stop, color] of [
+    [0, "#774946"],
+    [0.16, "#e6ad86"],
+    [0.3, "#ffdab3"],
+    [0.5, "#ad7565"],
+    [0.74, "#ecb794"],
+    [1, "#975e50"],
+  ])
+    metal.addColorStop(stop, color);
+  p.fillStyle = metal;
+  p.fillRect(-64, -64, 128, 128);
+  for (let i = 0; i < 520; i++) {
+    p.fillStyle = i % 3 ? "#fff4dd12" : "#2412191a";
+    p.fillRect(-64 + ((i * 17) % 21), i * 0.25 - 65, 85 + ((i * 19) % 44), 0.1);
+  }
+  // Exposed ceramic, cooling channels and a machined copper rim.
+  p.fillStyle = "#463d42";
+  p.beginPath();
+  p.roundRect(-51, -49, 99, 99, 5);
+  p.fill();
+  const graphite = p.createLinearGradient(-50, -48, 50, 50);
+  graphite.addColorStop(0, "#5d555d");
+  graphite.addColorStop(0.5, "#29272f");
+  graphite.addColorStop(1, "#40393e");
+  p.fillStyle = graphite;
+  p.fillRect(-46, -44, 86, 88);
+  for (let i = 0; i < 7; i++) {
+    const x = 9 + i * 4.7;
+    p.fillStyle = "#0e1016";
+    p.fillRect(x, -43, 2.9, 86);
+    p.fillStyle = "#b69380";
+    p.fillRect(x, -43, 0.8, 86);
+  }
+  p.fillStyle = "#ffd7af";
+  p.font = "bold 22px monospace";
+  p.fillText("</>", -42, 0);
+  p.font = "bold 5.1px monospace";
+  p.fillText("OJASV", -41, 15);
+  p.font = "4px monospace";
+  p.fillText("COMPUTE CORE", -41, 22);
+  for (let i = 0; i < 22; i++) {
+    p.fillStyle = "#ae9286";
+    p.fillRect(-41 + i * 1.65, 31, 0.4 + (i % 3) * 0.26, 5);
   }
   for (const x of [-55, 55])
-    for (const z of [-55, 55]) {
-      ctx.fillStyle = "#b0a0ac";
-      ctx.beginPath();
-      ctx.arc(x, z, 2.8, 0, 7);
-      ctx.fill();
-      ctx.fillStyle = "#201b28";
-      ctx.fillRect(x - 1, z - 1, 2, 2);
+    for (const y of [-55, 55]) {
+      p.fillStyle = "#392e33";
+      p.beginPath();
+      p.arc(x, y, 2.4, 0, Math.PI * 2);
+      p.fill();
+      p.strokeStyle = "#d8bba3";
+      p.lineWidth = 0.65;
+      p.beginPath();
+      p.moveTo(x - 1.2, y + 1);
+      p.lineTo(x + 1.2, y - 1);
+      p.stroke();
     }
+});
+function packageLayer(y, size, thickness, cut, colors, texture) {
+  const a = size / 2,
+    b = a - cut;
+  const vertices = [
+    [-b, -a],
+    [b, -a],
+    [a, -b],
+    [a, b],
+    [b, a],
+    [-b, a],
+    [-a, b],
+    [-a, -b],
+  ];
+  const top = vertices.map(([x, z]) => project(x, z, y));
+  const base = vertices.map(([x, z]) => project(x, z, y - thickness));
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8;
+    if (top[j][0] >= top[i][0]) continue;
+    const brightness =
+      (top[i][1] - top[j][1]) /
+      Math.max(1, Math.hypot(top[i][0] - top[j][0], top[i][1] - top[j][1]));
+    polygon(
+      [base[i], base[j], top[j], top[i]],
+      colors[brightness > 0.12 ? 1 : brightness < -0.12 ? 2 : 0],
+    );
+  }
+  ctx.save();
+  polygon(top, colors[0], colors[3]);
+  ctx.clip();
+  if (texture) onTop(0, 0, y, () => ctx.drawImage(texture, -a, -a, size, size));
+  ctx.restore();
 }
 function render() {
   ctx.clearRect(0, 0, width, height);
-  const board = -25 - 20 * expansion,
-    wafer = -12 + 6 * expansion,
-    lid = 2 + 53 * expansion;
-  onTop(0, 0, board - 11, () => {
-    ctx.strokeStyle = "#c2a8d838";
-    ctx.lineWidth = 0.55;
-    for (let i = -90; i <= 90; i += 10) {
+  const board = -22 - 17 * expansion,
+    die = board + 7 + 38 * expansion,
+    lid = die + 12 + 34 * expansion;
+  onTop(0, 0, board - 9, () => {
+    const shadow = ctx.createRadialGradient(0, 0, 18, 0, 0, 108);
+    shadow.addColorStop(0, "#05050bba");
+    shadow.addColorStop(1, "#09081100");
+    ctx.fillStyle = shadow;
+    ctx.fillRect(-108, -108, 216, 216);
+    ctx.lineWidth = 0.4;
+    ctx.strokeStyle = "#bfabc033";
+    for (let n = -82; n <= 82; n += 8) {
       ctx.beginPath();
-      ctx.moveTo(i, -90);
-      ctx.lineTo(i, 90);
-      ctx.moveTo(-90, i);
-      ctx.lineTo(90, i);
+      ctx.moveTo(n, -82);
+      ctx.lineTo(n, 82);
+      ctx.moveTo(-82, n);
+      ctx.lineTo(82, n);
       ctx.stroke();
     }
   });
-  plate(
-    0,
-    0,
+  packageLayer(
     board,
-    134,
-    134,
+    133,
     5,
-    ["#514454", "#322b3e", "#766379", "#a18a9e"],
-    circuitry,
+    6,
+    ["#4c4751", "#665762", "#282530", "#b6a1a5"],
+    substrate,
   );
-  // Package contacts and memory banks share the board's projection.
-  const banks = [];
-  for (let side of [-1, 1])
-    for (let n = -2; n <= 2; n++)
-      banks.push([side * 48, n * 13], [n * 13, side * 48]);
-  banks.sort((a, b) => project(...a, 0)[1] - project(...b, 0)[1]);
-  for (const [x, z] of banks)
-    plate(x, z, board + 3, 7, 7, 3, ["#a694a8", "#4b3e51", "#6b576c"]);
-  if (expansion > 0.03) {
-    ctx.setLineDash([2.5, 4]);
-    ctx.strokeStyle = "#e2b9a080";
-    ctx.lineWidth = 0.8;
-    for (const x of [-38, 38])
-      for (const z of [-38, 38]) {
+  packageLayer(
+    board + 2,
+    82,
+    2,
+    4,
+    ["#6e5b59", "#baa18e", "#594751", "#edc0a4"],
+    socket,
+  );
+  if (expansion > 0.04) {
+    ctx.setLineDash([2, 5]);
+    ctx.strokeStyle = "#ffd5af6e";
+    ctx.lineWidth = 0.75;
+    for (const x of [-39, 39])
+      for (const z of [-39, 39]) {
         ctx.beginPath();
         ctx.moveTo(...project(x, z, board + 2));
-        ctx.lineTo(...project(x, z, lid - 4));
+        ctx.lineTo(...project(x, z, lid - 5));
         ctx.stroke();
       }
     ctx.setLineDash([]);
   }
-  plate(
-    0,
-    0,
-    wafer,
+  packageLayer(die - 3, 97, 2, 5, ["#b9926c", "#957452", "#625443", "#f0d095"]);
+  packageLayer(
+    die,
     98,
-    98,
-    4,
-    ["#b88b75", "#65474a", "#8d6864", "#e4bda3"],
-    () => {
-      ctx.fillStyle = "#493749";
-      ctx.fillRect(-45, -45, 90, 90);
-      for (let row = 0; row < 14; row++)
-        for (let col = 0; col < 14; col++) {
-          ctx.fillStyle = ["#b08ba7", "#906f86", "#dab095", "#786579"][
-            (row * 7 + col * 3 + Math.floor(col / 3)) % 4
-          ];
-          ctx.fillRect(-43 + col * 6.15, -43 + row * 6.15, 5.5, 5.5);
-        }
-    },
+    3,
+    5,
+    ["#635f6b", "#847581", "#3e3548", "#d0b2ba"],
+    silicon,
   );
-  plate(
-    0,
-    0,
+  packageLayer(lid - 5, 94, 5, 9, ["#39333b", "#544850", "#28232c", "#988491"]);
+  packageLayer(
     lid,
-    85,
-    85,
-    7,
-    ["#ffc295", "#955d55", "#c18368", "#ffdcba"],
-    () => {
-      const gradient = ctx.createLinearGradient(-42, -42, 42, 42);
-      gradient.addColorStop(0, "#ffdbc0");
-      gradient.addColorStop(0.44, "#e9a97e");
-      gradient.addColorStop(0.65, "#ffd2ac");
-      gradient.addColorStop(1, "#b97763");
-      ctx.fillStyle = gradient;
-      ctx.fillRect(-41, -41, 82, 82);
-      ctx.strokeStyle = "#875449";
-      ctx.lineWidth = 0.45;
-      ctx.strokeRect(-37, -37, 74, 74);
-      ctx.fillStyle = "#66403b";
-      ctx.font = "bold 18px monospace";
-      ctx.fillText("</>", -30, -3);
-      ctx.font = "bold 5.7px monospace";
-      ctx.fillText("OJASV / CORE", -30, 8);
-      for (let i = 0; i < 30; i++) {
-        ctx.fillRect(-30 + i * 1.4, 19, 0.5 + (i % 3) * 0.23, 7);
-      }
-      ctx.beginPath();
-      ctx.arc(30, -29, 2, 0, 7);
-      ctx.fill();
-    },
+    99,
+    5,
+    9,
+    ["#ba826d", "#cf967a", "#86584f", "#ffd2b5"],
+    cap,
   );
 }
 function tick(time) {
@@ -271,130 +389,331 @@ new IntersectionObserver(([entry]) => {
 document.addEventListener("visibilitychange", wake);
 syncPause();
 
-// Project covers: a training tensor, reconstructed flight path, scan and reserve ledger.
-function poster(surface) {
-  const { width: w, height: h } = fit(surface),
-    c = surface.getContext("2d");
-  const design = Number(surface.dataset.design);
-  const backgrounds = ["#cf865e", "#83729e", "#7c9d96", "#9086b0"];
-  const inks = ["#492b34", "#30283f", "#243d3b", "#392c46"];
-  c.fillStyle = backgrounds[design];
-  c.fillRect(0, 0, w, h);
-  const unit = Math.max(w / 580, h / 250);
-  c.translate(w * 0.52, h * 0.52);
-  c.scale(unit, unit);
-  c.fillStyle = inks[design];
-  c.globalAlpha = 0.28;
-  for (let x = -400; x < 400; x += 9)
-    for (let y = -180; y < 180; y += 9) c.fillRect(x, y, 1, 1);
-  c.globalAlpha = 1;
-  if (design === 0) {
-    for (let i = 0; i < 24; i++) {
-      const y = 62 - i * 4.3;
-      c.beginPath();
-      for (let j = 0; j <= 170; j++) {
-        const t = (j * Math.PI) / 85;
-        const x = Math.cos(t) * (115 + 20 * Math.cos(t * 3 + i * 0.13));
-        const z = Math.sin(t) * (43 + 15 * Math.cos(t * 3 + i * 0.13));
-        if (j === 0) c.moveTo(x, y + z);
-        else c.lineTo(x, y + z);
-      }
-      c.fillStyle = i % 4 === 0 ? "#e5a682" : "#b67259";
-      c.fill();
-      c.strokeStyle = inks[0];
-      c.lineWidth = 1.7;
-      c.stroke();
-    }
-  } else if (design === 1) {
-    c.save();
-    c.rotate(-0.22);
-    for (let i = 0; i < 19; i++) {
-      c.strokeStyle = i === 10 ? "#ffce9d" : inks[1];
-      c.lineWidth = i === 10 ? 3 : 1;
-      c.beginPath();
-      c.ellipse(0, 65, 130 + i * 4, 45 + i * 4, 0.15, 2.8, 6.2);
-      c.stroke();
-    }
-    for (let i = 0; i < 7; i++) {
-      const x = -130 + i * 42;
-      c.beginPath();
-      c.moveTo(x, 92);
-      c.lineTo(72, -74);
-      c.strokeStyle = "#e5d2dc";
-      c.lineWidth = 0.8;
-      c.stroke();
-    }
-    c.fillStyle = "#ffe3b4";
-    c.beginPath();
-    c.arc(72, -74, 5, 0, 7);
-    c.fill();
-    c.restore();
-  } else if (design === 2) {
-    for (let i = 0; i < 48; i++) {
-      c.beginPath();
-      for (let j = -110; j <= 110; j += 2) {
-        const y =
-          i * 3.1 -
-          74 +
-          Math.sin(j * 0.027 + i * 0.085) * 18 * Math.exp((-j * j) / 14000);
-        if (j === -110) c.moveTo(j, y);
-        else c.lineTo(j, y);
-      }
-      c.strokeStyle = inks[2];
-      c.stroke();
-    }
-    c.strokeStyle = "#ffd7b7";
-    c.lineWidth = 2;
-    c.strokeRect(-52, -50, 85, 87);
-  } else {
-    const tile = (x, y) => {
-      for (const [points, color] of [
-        [
-          [
-            [0, -20],
-            [32, -4],
-            [0, 13],
-            [-32, -4],
-          ],
-          "#d9c7da",
-        ],
-        [
-          [
-            [-32, -4],
-            [0, 13],
-            [0, 40],
-            [-32, 23],
-          ],
-          "#755f82",
-        ],
-        [
-          [
-            [0, 13],
-            [32, -4],
-            [32, 23],
-            [0, 40],
-          ],
-          "#43374e",
-        ],
-      ]) {
-        c.beginPath();
-        points.forEach(([a, b], i) =>
-          i ? c.lineTo(x + a, y + b) : c.moveTo(x + a, y + b),
-        );
-        c.closePath();
-        c.fillStyle = color;
-        c.fill();
-        c.strokeStyle = "#49384e";
-        c.stroke();
-      }
-    };
-    for (let y = 0; y < 3; y++)
-      for (let x = 0; x < 4; x++) tile((x - y) * 33 - 16, (x + y) * 17 - 65);
-    tile(16, -76);
+// Covers share a 600 × 260 print area. Each uses its project's data as a visual motif.
+const coverDrawings = [drawManifold, drawTrajectory, drawPrint, drawVault];
+function path(p, points, ink, weight = 1, fill) {
+  p.beginPath();
+  points.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+  if (fill) {
+    p.closePath();
+    p.fillStyle = fill;
+    p.fill();
+  }
+  if (ink) {
+    p.strokeStyle = ink;
+    p.lineWidth = weight;
+    p.stroke();
   }
 }
-for (const surface of document.querySelectorAll(".project-art"))
+function wash(p, stops) {
+  const fade = p.createLinearGradient(-280, -110, 250, 150);
+  stops.forEach((color, i) => fade.addColorStop(i / (stops.length - 1), color));
+  p.fillStyle = fade;
+  p.fillRect(-520, -230, 1040, 460);
+}
+function drawManifold(p, offset) {
+  wash(p, ["#e8d1c9", "#d5b7bd", "#ac90ab"]);
+  const surface = (u, v) => {
+    const peaks =
+      1.24 * Math.exp(-((u + 0.3) ** 2 / 0.25 + (v - 0.12) ** 2 / 0.28)) +
+      0.82 * Math.exp(-((u - 0.55) ** 2 / 0.12 + (v + 0.42) ** 2 / 0.24));
+    return [
+      35 + u * 151 + v * 86 + offset * peaks * 4,
+      58 + u * 14 - v * 46 - peaks * 111 + 12 * Math.sin(u * 4 + v * 2),
+    ];
+  };
+  for (let i = 0; i < 54; i++) {
+    const v = 1 - i / 27,
+      next = v - 1 / 27,
+      front = [],
+      back = [];
+    for (let j = 0; j <= 60; j++) {
+      const u = -1 + j / 30;
+      front.push(surface(u, v));
+      back.push(surface(u, next));
+    }
+    const hue = 256 + i * 1.32,
+      light = 34 + i * 0.57;
+    path(
+      p,
+      [...front, ...back.reverse()],
+      null,
+      0,
+      `hsl(${hue} 39% ${light}%)`,
+    );
+    path(p, front, "#49254c", 0.65);
+    for (let j = 0; j <= 60; j += 3)
+      path(
+        p,
+        [surface(-1 + j / 30, v), surface(-1 + j / 30, next)],
+        "#fff0d77c",
+        0.52,
+      );
+  }
+  for (let i = 0; i < 4; i++) {
+    const u = -0.67 + i * 0.4,
+      v = 0.42 * Math.sin(i * 1.5),
+      [x, y] = surface(u, v);
+    path(
+      p,
+      [
+        [x, y],
+        [x, y - 14],
+      ],
+      "#723d56",
+      1,
+    );
+    p.fillStyle = "#ffedcf";
+    p.beginPath();
+    p.arc(x, y - 15, 2.6, 0, 7);
+    p.fill();
+  }
+}
+function drawTrajectory(p, offset) {
+  wash(p, ["#131b36", "#333052", "#70536a"]);
+  for (let i = 0; i < 102; i++) {
+    const x = Math.sin(i * 13.3) * 370,
+      y = Math.cos(i * 12.18) * 126;
+    p.fillStyle = i % 4 ? "#c9bef357" : "#ffe1cbb5";
+    p.fillRect(x, y, i % 5 === 0 ? 1.7 : 1, 1);
+  }
+  function relief(x, z) {
+    return (
+      67 +
+      z * 0.65 -
+      33 *
+        Math.exp(-((x - 35) ** 2 / 16000)) *
+        (0.6 + 0.4 * Math.cos(z * 0.046 + x * 0.018)) -
+      19 * Math.sin(x * 0.023 + z * 0.035) * Math.cos(z * 0.028)
+    );
+  }
+  for (let z = -75; z < 100; z += 4) {
+    const line = [];
+    for (let x = -400; x <= 400; x += 5) line.push([x, relief(x, z)]);
+    path(
+      p,
+      [...line, [400, 260], [-400, 260]],
+      null,
+      0,
+      `hsl(${248 - z * 0.07} 26% ${21 + z * 0.05}%)`,
+    );
+    path(p, line, z % 3 === 0 ? "#b19bbdcc" : "#8d82af8a", 0.78);
+  }
+  const x = 44 + offset * 5,
+    y = -42 + offset * 0.9;
+  for (const [sx, sz] of [
+    [-148, -10],
+    [3, 40],
+    [156, -22],
+  ]) {
+    const sy = relief(sx, sz);
+    path(
+      p,
+      [
+        [sx, sy],
+        [x, y],
+      ],
+      "#d0b6d17c",
+      0.8,
+    );
+    p.strokeStyle = "#e9bfad";
+    p.beginPath();
+    p.ellipse(sx, sy, 5, 2.1, 0, 0, 7);
+    p.stroke();
+  }
+  const tail = p.createLinearGradient(x, y, x + 153, y - 67);
+  tail.addColorStop(0, "#fff5ce");
+  tail.addColorStop(0.17, "#ffa877");
+  tail.addColorStop(1, "#d991ac00");
+  for (let i = 0; i < 8; i++)
+    path(
+      p,
+      [
+        [x, y],
+        [x + 62, y - 20 - i * 0.8],
+        [x + 158 + i * 3, y - 65 - i],
+      ],
+      tail,
+      i === 1 ? 2.4 : 0.75,
+    );
+  const glow = p.createRadialGradient(x, y, 0, x, y, 20);
+  glow.addColorStop(0, "#ffb27ec9");
+  glow.addColorStop(1, "#ffa77000");
+  p.fillStyle = glow;
+  p.fillRect(x - 20, y - 20, 40, 40);
+  p.fillStyle = "#fff4d8";
+  p.beginPath();
+  p.arc(x, y, 2.6, 0, 7);
+  p.fill();
+}
+function drawPrint(p, offset) {
+  wash(p, ["#9ebbaf", "#d3d7bd", "#93b1a8"]);
+  const center = 18 + offset * 3;
+  function ridges(ink) {
+    p.save();
+    p.translate(26, 4);
+    p.rotate(-0.28);
+    p.strokeStyle = ink;
+    p.lineWidth = 1.75;
+    for (let i = 1; i <= 36; i++) {
+      const r = i * 2.7,
+        start = i % 6 === 0 ? 0.44 : 0.05;
+      p.beginPath();
+      for (let k = 0; k <= 126; k++) {
+        const t = start + (k * (Math.PI * 2 - 0.26)) / 126;
+        const x =
+          Math.cos(t) * r * (0.82 - 0.13 * Math.sin(t)) +
+          Math.sin(t * 2.2 + i * 0.093) * 3 +
+          4 * Math.sin(t + 0.02 * i);
+        const y = Math.sin(t) * r * 1.12 + 9 * Math.cos(t * 2 + i * 0.06);
+        if (k === 0) p.moveTo(x, y);
+        else p.lineTo(x, y);
+      }
+      p.stroke();
+    }
+    p.restore();
+  }
+  ridges("#355650");
+  p.save();
+  p.beginPath();
+  p.rect(center, -90, 85, 115);
+  p.clip();
+  p.fillStyle = "#193c3a";
+  p.fillRect(center, -90, 85, 115);
+  p.translate(8, -3);
+  ridges("#a2d5bc");
+  p.restore();
+  p.strokeStyle = "#eaffd7";
+  p.lineWidth = 1.6;
+  p.strokeRect(center, -90, 85, 115);
+  for (const [x, y, sx, sy] of [
+    [-82, -93, 1, 1],
+    [136, -93, -1, 1],
+    [-82, 98, 1, -1],
+    [136, 98, -1, -1],
+  ]) {
+    path(
+      p,
+      [
+        [x, y + sy * 9],
+        [x, y],
+        [x + sx * 10, y],
+      ],
+      "#365b53",
+      1.4,
+    );
+  }
+}
+function drawVault(p, offset) {
+  wash(p, ["#242039", "#41364d", "#645167"]);
+  p.save();
+  p.translate(30, 3);
+  p.rotate(-0.24);
+  p.transform(1.13, 0, -0.16, 0.79, 0, 0);
+  const disc = (r, y, stops) => {
+    const metal = p.createLinearGradient(-r, -r, r, r);
+    stops.forEach((color, i) =>
+      metal.addColorStop(i / (stops.length - 1), color),
+    );
+    p.fillStyle = metal;
+    p.beginPath();
+    p.arc(0, y, r, 0, Math.PI * 2);
+    p.fill();
+  };
+  disc(134, 15, ["#161422", "#4f4056", "#1e1b28"]);
+  disc(133, 7, ["#c9adc2", "#514356", "#e1b8a1", "#493c50"]);
+  disc(126, 4, ["#665469", "#e5c9ba", "#574c62"]);
+  disc(122, 0, ["#2e2737", "#584956", "#322937"]);
+  p.save();
+  p.rotate(offset * 0.035);
+  for (let i = 0; i < 100; i++) {
+    const a = (i * Math.PI) / 50,
+      major = i % 10 === 0;
+    path(
+      p,
+      [
+        [Math.sin(a) * (major ? 101 : 109), -Math.cos(a) * (major ? 101 : 109)],
+        [Math.sin(a) * 117, -Math.cos(a) * 117],
+      ],
+      major ? "#ffd6a9" : "#b89bb6",
+      major ? 2.2 : 1.1,
+    );
+    if (major) {
+      p.save();
+      p.rotate(a);
+      p.fillStyle = "#f2d9c8";
+      p.font = "9px monospace";
+      p.textAlign = "center";
+      p.fillText(String(i).padStart(2, "0"), 0, -91);
+      p.restore();
+    }
+  }
+  p.restore();
+  disc(77, 2, ["#d8b6aa", "#634f60", "#aa8b97"]);
+  disc(70, -1, ["#322a38", "#947b83", "#473945"]);
+  for (let i = 0; i < 50; i++) {
+    const a = (i * Math.PI) / 25;
+    path(
+      p,
+      [
+        [64 * Math.sin(a), 64 * Math.cos(a) - 2],
+        [68 * Math.sin(a), 68 * Math.cos(a) - 2],
+      ],
+      "#caa7a5",
+      1.2,
+    );
+  }
+  disc(57, -5, ["#f1cba9", "#b3877c", "#f2ceb1", "#92727d"]);
+  disc(49, -6, ["#ae827a", "#e9bea4", "#c59485"]);
+  // A keyway recessed into the face of the combination dial.
+  p.fillStyle = "#40313b";
+  p.beginPath();
+  p.arc(0, -12, 9, 0, Math.PI * 2);
+  p.fill();
+  path(
+    p,
+    [
+      [-3, -8],
+      [-6, 13],
+      [6, 13],
+      [3, -8],
+    ],
+    null,
+    0,
+    "#40313b",
+  );
+  p.restore();
+}
+function poster(surface, offset = 0, resize = true) {
+  if (resize) fit(surface);
+  const p = surface.getContext("2d"),
+    { width: w, height: h } = surface.getBoundingClientRect();
+  if (!w || !h) return;
+  p.save();
+  p.translate(w / 2, h / 2);
+  const scale = Math.min(w / 406, h / 238);
+  p.scale(scale, scale);
+  coverDrawings[Number(surface.dataset.design)](p, offset);
+  p.restore();
+}
+for (const surface of document.querySelectorAll(".project-art")) {
   new ResizeObserver(() => poster(surface)).observe(surface);
+  let requested = 0,
+    offset = 0;
+  function preview(value) {
+    offset = value;
+    if (!requested)
+      requested = requestAnimationFrame(() => {
+        requested = 0;
+        poster(surface, offset, false);
+      });
+  }
+  surface.onpointermove = (e) => {
+    if (e.pointerType === "mouse" && !motion.matches)
+      preview((e.offsetX / surface.clientWidth - 0.5) * 2);
+  };
+  surface.onpointerleave = () => preview(0);
+}
 
 const pipelines = {
   Retrieval: [

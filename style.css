@@ -783,52 +783,20 @@ dialog input {
   }
 }
 
-/* Chess portrait and photographic prints. */
-.chess {
-  grid-template-columns: minmax(0, 1.13fr) minmax(0, 0.87fr);
-  gap: clamp(24px, 4.3vw, 78px);
-  background: linear-gradient(115deg, #211824, #2a2130 65%, #201b26);
-}
-.chess-portrait {
-  margin: 0;
-}
-.chess-portrait img {
-  width: 100%;
-  height: auto;
-  display: block;
-  box-shadow:
-    0 0 0 1px #ffffff19,
-    0 12px 28px -16px #050308;
-}
-.chess-portrait figcaption {
-  margin-top: 1rem;
-  padding-left: 1rem;
-  border-left: 2px solid #ae816a;
-  max-width: 44ch;
-  color: #e4dbe5;
-  font-size: 1rem;
-  line-height: 1.55;
-}
-.chess-play {
-  width: min(100%, 380px);
-  justify-self: center;
-  min-width: 0;
-}
-.chess-play .kicker {
-  margin: 0 0 0.45rem;
-}
-.chess-play .chess-brief {
-  margin: 0.7rem 0 1rem;
-  max-width: 44ch;
-}
-.chess-play #board {
-  width: 100%;
-}
-.chess-play .puzzle-actions {
-  margin-top: 12px;
-}
-.chess-play #chess-status {
-  margin: 0.7rem 0 0;
+/* Chess study and photographic prints. */
+#elsewhere .chess {
+  background:
+    linear-gradient(
+      90deg,
+      #211928fa 5%,
+      #211928ef 35%,
+      #21192860 65%,
+      #211928e6 98%
+    ),
+    url("assets/chess-study.webp") center 48% / cover;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 0.58fr);
+  gap: 15%;
+  border-color: #5c4b64;
 }
 .chess p {
   max-width: 37ch;
@@ -1047,9 +1015,13 @@ dialog input {
   line-height: 1;
 }
 @media (max-width: 760px) {
-  .chess {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+  #elsewhere .chess {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    background:
+      linear-gradient(90deg, #201827f0 0%, #201827b8 58%, #20182747),
+      url("assets/chess-study.webp") right top/auto 310px no-repeat,
+      #241d2b;
   }
   .chess #board {
     width: min(100%, 380px);
@@ -1084,6 +1056,9 @@ dialog input {
   }
   .chess {
     padding: 18px 12px;
+  }
+  .chess > div:first-child {
+    padding: 2px 5px;
   }
   .print h3 {
     margin: 10px 0 5px;
@@ -1176,7 +1151,6 @@ dialog input {
 .hero .lead,
 .project-text p,
 .chess p,
-.chess-portrait figcaption,
 .print p {
   text-wrap: pretty;
 }
