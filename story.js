@@ -305,54 +305,104 @@ function createStory({
       starCtx.fillRect(x, y, 1, 1);
     }),
   );
-  function paintBurst(elapsed) {
-    const t = elapsed / 1000;
+  const volleys = 3,
+    interval = 1800;
+  let burstStart, lastVolley;
+  function paintBurst(t) {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, 180, 80);
-    ctx.drawImage(effect.walker, 49, 10, 78, 65);
-    // An oversized arcade prop, with a tiny recoil on each shot.
-    const firing = t < 1.35,
-      kick = firing ? Math.round(2 * Math.sin(t * 38)) : 0;
+    const beat = 0.114;
+    const kick =
+      t < 12 * beat ? Math.round(2 * (1 - (t % beat) / beat) ** 2) : 0;
+    ctx.drawImage(effect.walker, 49, 8 - kick, 78, 65);
+
+    // The paws and concentric pixel rings share the centre of the face.
+    const center = 90,
+      height = 60 - kick;
     ctx.save();
-    ctx.translate(102, 57 + kick);
-    function rect(x, y, w, h, c) {
-      ctx.fillStyle = c;
+    ctx.translate(center, height);
+    function rect(x, y, w, h, color) {
+      ctx.fillStyle = color;
       ctx.fillRect(x, y, w, h);
     }
-    rect(-15, -8, 44, 16, "#04171d");
-    rect(-13, -6, 31, 10, "#467376");
-    rect(-13, -6, 32, 3, "#91cbbc");
-    rect(-3, 7, 9, 7, "#06171b");
-    rect(1, -4, 18, 6, "#23393f");
-    rect(9, -6, 8, 11, "#ea9346");
-    rect(19, -8, 13, 16, "#101b2b");
-    rect(22, -6, 9, 12, "#ffb755");
-    rect(24, -4, 6, 8, "#382530");
-    rect(-11, -3, 6, 4, "#fbd17b");
-    rect(-11, 2, 6, 4, "#6de7ae");
-    ctx.restore();
-    for (let j = 0; j < 12; j++) {
-      const u = (t - j * 0.119) / 0.61;
-      if (u < 0 || u > 1) continue;
-      const x = 132 + [-106, 44, -55, 14, -131, 60][j % 6] * u;
-      const y = 57 + [-38, -56, 30, -82, 8, 0][j % 6] * u;
+    function ring(r, color) {
+      const cut = Math.round(r * 0.45);
+      for (let y = -r; y <= r; y++) {
+        const w = Math.min(r, r + cut - Math.abs(y));
+        rect(-w, y, w * 2 + 1, 1, color);
+      }
+    }
+    const ink = "#071724";
+    rect(-20, -7, 41, 15, ink);
+    rect(-18, -5, 37, 11, "#40636b");
+    rect(-18, -5, 37, 3, "#91cbbc");
+    for (const side of [-1, 1]) {
       ctx.save();
-      ctx.globalAlpha = Math.min(1, (1 - u) * 3);
+      ctx.scale(side, 1);
+      rect(14, -4, 10, 10, ink);
+      rect(16, -3, 6, 7, "#bd5745");
+      rect(15, -2, 8, 5, "#ffa274");
+      rect(16, -2, 4, 1, "#ffdf9c");
+      rect(18, 1, 1, 2, "#dc6b4f");
+      rect(21, 1, 1, 2, "#dc6b4f");
+      ctx.restore();
+    }
+    ring(14, ink);
+    ring(12, "#325260");
+    ring(11, "#82c7c0");
+    ring(9, ink);
+    ring(8, "#de7344");
+    ring(7, "#ffbc55");
+    ring(5, ink);
+    rect(-4, -11, 9, 2, "#c0f2ce");
+    rect(-4, 10, 9, 2, "#457683");
+    ctx.drawImage(starSprite, -3, -3, 7, 7);
+    ctx.restore();
+
+    // Start at the centre and accelerate out toward the viewer.
+    for (let j = 0; j < 12; j++) {
+      const u = (t - j * beat) / 0.54;
+      if (u < 0 || u > 1) continue;
+      const depth = u * (0.4 + 0.6 * u);
+      const x = center + [-100, 76, -48, 100, -74, 45][j % 6] * depth;
+      const y = height + [-48, -80, 26, -30, -74, 26][j % 6] * depth;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - u) * 4);
       ctx.translate(Math.round(x), Math.round(y));
       ctx.rotate(u * 3 + j);
-      const w = 5 + u * u * 62;
+      const w = 7 + depth * 60;
       ctx.drawImage(starSprite, -w / 2, -w / 2, w, w);
       ctx.restore();
     }
-    if (truce.open && t < 1.95 && !reduced())
-      frame = requestAnimationFrame((now) => paintBurst(now - burstStart));
   }
-  let burstStart = 0;
+  function runBurst(now) {
+    if (!truce.open) return;
+    const elapsed = Math.max(0, now - burstStart);
+    const volley = Math.floor(elapsed / interval);
+    if (volley >= volleys) {
+      paintBurst(2);
+      return;
+    }
+    if (volley !== lastVolley) {
+      lastVolley = volley;
+      play(burst);
+    }
+    if (!reduced()) paintBurst((elapsed % interval) / 1000);
+    frame = requestAnimationFrame(runBurst);
+  }
   function halt() {
     cancelAnimationFrame(frame);
     stop(burst);
   }
-  truce.onclose = halt;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && truce.open) {
+      halt();
+      paintBurst(2);
+    }
+  });
+  truce.onclose = () => {
+    if (!truce.open) halt();
+  };
   $("#apologize").onclick = () => {
     halt();
     touches = 0;
@@ -363,7 +413,7 @@ function createStory({
   document.addEventListener("motionchange", () => {
     if (reduced() && truce.open) {
       halt();
-      paintBurst(2000);
+      paintBurst(2);
     }
   });
   function warn() {
@@ -380,9 +430,11 @@ function createStory({
     }
     $("#protest").textContent = protest();
     open("truce");
-    play(burst);
+    halt();
+    lastVolley = -1;
     burstStart = performance.now();
-    paintBurst(reduced() ? 2000 : 0);
+    if (reduced()) paintBurst(2);
+    runBurst(burstStart);
   }
   return { lastBite, available, warn, mute, home: () => phase !== "outside" };
 }

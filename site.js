@@ -726,10 +726,14 @@
     }
     new ResizeObserver(crossTrail).observe(track);
     document.addEventListener("motionchange", crossTrail);
-    $("#apologize").addEventListener("click", () => journey?.play());
-    runner.onpointerenter = runner.onfocus = () => journey?.pause();
-    runner.onpointerleave = runner.onblur = () => {
-      if (!runner.matches(":hover,:focus")) journey?.play();
+    // A click can leave the button focused long after the pointer has left.
+    runner.onpointerenter = () => journey?.pause();
+    runner.onpointerleave = runner.onpointercancel = () => journey?.play();
+    runner.onfocus = () => {
+      if (runner.matches(":focus-visible")) journey?.pause();
+    };
+    runner.onblur = () => {
+      if (!runner.matches(":hover")) journey?.play();
     };
 
     const fern = (canvas, x, y, h, color) => {

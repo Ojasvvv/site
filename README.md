@@ -14,7 +14,7 @@ Open `index.html` directly or serve the folder with `python3 -m http.server 8000
 
 Tap the green monster or its floating cookie. Sharing makes it happy. Dismissing a partially eaten cookie is safe. Eat the last bite and it walks into the cabin. Knock and promise to share to coax it back outside. Each return takes another exchange. After five promises, breaking the fifth one locks the door until reload.
 
-The orange monster above Profile has a separate story. Poke it twice for warnings, then once more for a burst of pixel stars. Apologize to start over. Refreshing the page resets both monsters.
+The orange monster above Profile has a separate story. Move the pointer away to resume hopping after a poke. Poke it twice for warnings, then once more for three bursts of pixel stars. Apologize to start over. Refreshing the page resets both monsters.
 
 Ctrl+K or Command+K opens search. Try typing `sort`, `chip`, `stars`, `cookie` or `rain`. Motion follows the operating system preference and can also be paused in the scene. Paused motion skips the walk and footsteps. Motion, sound preferences and the best star game score are saved locally when browser storage is available.
 
