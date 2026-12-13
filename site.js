@@ -1025,7 +1025,6 @@
     open("palette");
     query.focus();
   }
-  document.querySelector("#commands").onclick = openMenu;
   document.querySelector("#close-menu").onclick = () => dialog.close();
   query.oninput = listResults;
   query.onkeydown = (e) => {
@@ -1054,9 +1053,4 @@
       dialog.open ? dialog.close() : openMenu();
     }
   });
-  document.querySelector("#commands kbd").textContent = /Mac|iPhone|iPad/.test(
-    navigator.platform,
-  )
-    ? "⌘ K"
-    : "Ctrl K";
 })();
