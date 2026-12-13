@@ -1,6 +1,6 @@
 # Ojasv Kushwah
 
-Open `index.html` directly or serve the folder with `python3 -m http.server 8000`. No build or application server is needed. Assets load locally. Cookie bites and sharing trigger short synthesized Web Audio sounds. The speaker button inside the cookie dialog saves a mute preference.
+Open `index.html` directly or serve the folder with `python3 -m http.server 8000`. No build or application server is needed. Assets load locally. Biting or sharing a cookie plays a local recording. The speaker button inside the cookie dialog saves a mute preference.
 
 ## Change the scene
 
@@ -12,6 +12,10 @@ Open `index.html` directly or serve the folder with `python3 -m http.server 8000
 ## Explore
 
 Try the monster, the cabin door and windows, the moon, the chimney, the waterfall, and the lake. Eating the whole cookie or putting it away makes the monster grumpy until you share. Ctrl+K or Command+K opens search. Try typing `sort`, `chip`, `stars`, `cookie` or `rain`. Motion follows the operating system preference and can also be paused in the scene. This setting and the best star game score are saved locally when browser storage is available.
+
+## Sound effect
+
+`assets/bite.mp3` is an edited excerpt of [CrunchyBite.wav by mmg67](https://freesound.org/people/mmg67/sounds/567926/), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The 640 ms lead-in matches the cookie flight. Direct bites skip it.
 
 ## Frontend screenshots
 

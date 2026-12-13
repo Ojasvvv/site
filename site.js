@@ -326,10 +326,12 @@
       ).onfinish = () => piece.remove();
     }
   }
-  // Short filtered noise transients for the initial snap and the softer chew.
-  // No recording, music loop, or AudioContext until the first bite.
-  let audio,
-    sounds = read("crunch", true);
+  // The recording has a short lead-in for the flight. Starting playback
+  // in the original tap also works on mobile browsers with autoplay limits.
+  const travelMs = 640;
+  const crunch = new Audio("assets/bite.mp3");
+  crunch.preload = "auto";
+  let sounds = read("crunch", true);
   const soundButton = $("#crunch");
   function updateSoundButton() {
     soundButton.setAttribute("aria-pressed", String(sounds));
@@ -337,46 +339,18 @@
   }
   soundButton.onclick = () => {
     sounds = !sounds;
+    if (!sounds) crunch.pause();
     save("crunch", sounds);
     updateSoundButton();
   };
   updateSoundButton();
-  function chomp(delay = 0) {
-    if (!sounds || !window.AudioContext) return;
-    try {
-      audio ??= new AudioContext();
-      if (audio.state === "suspended") audio.resume().catch(() => {});
-      const start = audio.currentTime + delay,
-        rate = audio.sampleRate;
-      const buffer = audio.createBuffer(1, Math.ceil(rate * 0.52), rate);
-      const samples = buffer.getChannelData(0);
-      for (const [time, level, frequency] of [
-        [0, 0.8, 5100],
-        [0.027, 0.56, 3100],
-        [0.076, 0.4, 2200],
-        [0.22, 0.4, 1200],
-        [0.31, 0.25, 820],
-      ]) {
-        const hz = frequency * (0.85 + Math.random() * 0.3);
-        let low = 0;
-        for (let j = 0; j < rate * 0.16; j++) {
-          const age = j / rate;
-          low +=
-            (Math.random() * 2 - 1 - low) * (1 - Math.exp((-6.28 * hz) / rate));
-          samples[Math.floor(rate * time) + j] +=
-            low *
-            level *
-            Math.exp(-age * 29) *
-            (0.65 + 0.35 * Math.cos(age * 700));
-        }
-      }
-      const bite = audio.createBufferSource();
-      bite.buffer = buffer;
-      bite.connect(audio.destination);
-      bite.start(start);
-    } catch {
-      /* Keep the snack playable in browsers without Web Audio. */
-    }
+  function chomp(inFlight = false) {
+    if (!sounds) return;
+    crunch.pause();
+    crunch.currentTime = inFlight ? 0 : travelMs / 1000;
+    crunch.play().catch(() => {
+      /* Muted or unavailable device. */
+    });
   }
   let bites = 0,
     shared = false,
@@ -448,10 +422,14 @@
   feed.onclick = () => {
     shared = true;
     delivering = true;
-    chomp(reduced() ? 0 : 0.75);
+    chomp(!reduced());
+    const source = cookie.getBoundingClientRect();
     $("#snack").close();
     const target = $("#creature");
-    if (target.getBoundingClientRect().bottom < 0)
+    if (
+      target.getBoundingClientRect().bottom < 0 ||
+      target.getBoundingClientRect().top > innerHeight
+    )
       target.scrollIntoView({ block: "center", behavior: "instant" });
     const reward = () => {
       if (!lights) {
@@ -474,33 +452,26 @@
     flight.getContext("2d").drawImage(cookie, 0, 0);
     flight.className = "delivery";
     document.body.append(flight);
-    const x = dest.left + dest.width * 0.5 - innerWidth * 0.5,
-      y = dest.top + dest.height * 0.43 - innerHeight * 0.5;
-    flight.animate(
-      [
-        { transform: "translate(-50%,-50%)" },
-        {
-          transform:
-            "translate(" +
-            (x * 0.53 - 62) +
-            "px," +
-            (y * 0.45 - 146) +
-            "px) rotate(180deg) scale(.77)",
-        },
-        {
-          transform:
-            "translate(" +
-            (x - 62) +
-            "px," +
-            (y - 52) +
-            "px) rotate(360deg) scale(.26)",
-        },
-      ],
-      { duration: 750, easing: "cubic-bezier(.32,0,.32,1)" },
-    ).onfinish = () => {
-      flight.remove();
-      reward();
-    };
+    // Preserve the centre of the cookie at launch and land at the mouth.
+    const startX = source.left + source.width / 2,
+      startY = source.top + source.height / 2;
+    flight.style.left = startX + "px";
+    flight.style.top = startY + "px";
+    flight.style.width = source.width + "px";
+    const dx = dest.left + dest.width / 2 - startX,
+      dy = dest.top + dest.height * 0.54 - startY;
+    const arc = Math.min(88, startY * 0.38);
+    const frames = Array.from({ length: 21 }, (_, i) => {
+      const u = i / 20;
+      return {
+        transform: `translate(-50%, -50%) translate(${u * dx}px, ${u * dy - 4 * u * (1 - u) * arc}px) rotate(${u * 95}deg) scale(${1 - u * 0.88})`,
+      };
+    });
+    flight.animate(frames, { duration: travelMs, easing: "linear" }).onfinish =
+      () => {
+        flight.remove();
+        reward();
+      };
   };
   let lights = true,
     wet = false,
@@ -671,7 +642,59 @@
     track.querySelector("button").append(mascot);
     $("#profile").before(track);
     const path = track.querySelector("canvas").getContext("2d");
-    track.querySelector("button").onclick = snack;
+    const runner = track.querySelector("button");
+    runner.onclick = snack;
+    // Each landing follows the same contour that we draw under the pines.
+    const ridge = (x) =>
+      35 + Math.round(Math.cos(x * 0.04) * 5 + Math.sin(x * 0.08) * 3);
+    let journey;
+    function crossTrail() {
+      journey?.cancel();
+      journey = undefined;
+      if (reduced()) return;
+      const scale = track.clientWidth / 576;
+      const steps = Math.max(6, Math.round(track.clientWidth / 54));
+      const keys = [];
+      const halfWidth = runner.offsetWidth / 2,
+        height = Math.min(15, runner.offsetHeight * 0.29);
+      for (let step = 0; step <= steps; step++) {
+        const u = step / steps,
+          x = 48 + u * 480;
+        const px = x * scale - halfWidth,
+          py = (ridge(x) + 6 - 50) * scale;
+        for (const pause of [0, 0.54]) {
+          if (step === steps && pause) continue;
+          keys.push({
+            offset: (step + pause) / steps,
+            transform: `translate(${px}px,${py}px)`,
+            easing: pause ? "linear" : "ease-in-out",
+          });
+        }
+        if (step === steps) break;
+        for (let j = 1; j < 8; j++) {
+          const k = j / 8,
+            dx = (k * 480) / steps;
+          const rise = 4 * k * (1 - k) * height;
+          const y = py + (ridge(x + 480 / steps) - ridge(x)) * scale * k - rise;
+          keys.push({
+            offset: (step + 0.54 + 0.46 * k) / steps,
+            transform: `translate(${px + dx * scale}px,${y}px)`,
+          });
+        }
+      }
+      journey = runner.animate(keys, {
+        duration: steps * 1190,
+        direction: "alternate",
+        iterations: Infinity,
+      });
+    }
+    new ResizeObserver(crossTrail).observe(track);
+    document.addEventListener("motionchange", crossTrail);
+    runner.onpointerenter = runner.onfocus = () => journey?.pause();
+    runner.onpointerleave = runner.onblur = () => {
+      if (!runner.matches(":hover,:focus")) journey?.play();
+    };
+
     const fern = (canvas, x, y, h, color) => {
       for (let j = 0; j < h; j++) {
         const w = Math.max(0, Math.floor(j * 0.25 - (j % 6) / 2));
@@ -679,8 +702,7 @@
       }
     };
     for (let i = 0; i < 576; i++) {
-      const h =
-        35 + Math.round(Math.cos(i * 0.04) * 5 + Math.sin(i * 0.08) * 3);
+      const h = ridge(i);
       pixel(path, i, h, 1, 36, "#0a2427");
       if (i % 3 === 0)
         fern(
@@ -724,7 +746,7 @@
           D,
         );
     }
-    // Cabin's little friend waits beside the fire.
+    // Paint the fire separately from the fixed-aspect back-to-top sprite.
 
     let active = false,
       raf = 0,
@@ -748,6 +770,8 @@
           );
         }
         shore.globalAlpha = 1;
+        shore.save();
+        shore.translate(-58, 0);
         const gradient = shore.createRadialGradient(431, 67, 3, 431, 67, 46);
         gradient.addColorStop(0, "#ff883bc9");
         gradient.addColorStop(1, "#ff7d2500");
@@ -761,8 +785,7 @@
         }
         pixel(shore, 420, 73, 24, 3, "#884d37");
         pixel(shore, 425, 76, 20, 2, "#b8723f");
-        shore.imageSmoothingEnabled = false;
-        shore.drawImage(mascot, 447, 48 + Math.round(Math.sin(t * 3)), 36, 30);
+
         for (let j = 0; j < 13; j++) {
           const p = (t * 0.58 + j / 13) % 1;
           pixel(
@@ -774,6 +797,7 @@
             j % 2 ? Y : F,
           );
         }
+        shore.restore();
       }
       if (active && !reduced()) raf = requestAnimationFrame(flicker);
     }

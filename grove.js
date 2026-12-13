@@ -662,6 +662,12 @@ function makeGrove(surface, reduced, onGift) {
       }
     }
   }
+  // Fade foreground lights near the eyes so the face stays readable.
+  function faceClearance(x, y) {
+    const dx = abs(x - 342 - shift) - 22,
+      dy = abs(y - 177 - bob - pitch) - 17;
+    return max(0, min(1, max(dx, dy) / 10));
+  }
   function fireflies() {
     for (let j = 0; j < 32; j++) {
       const k = j * 2.41,
@@ -672,7 +678,9 @@ function makeGrove(surface, reduced, onGift) {
         sin(k + t * 0.76) * 14 +
         sin(t * 2 + k) * 2;
       const y = 156 + ((j * 37) % 136) + cos(k + t * 0.9) * 11;
-      const pulse = 0.5 + 0.5 * sin(t * (1.75 + (j % 4) * 0.23) + k);
+      const pulse =
+        (0.5 + 0.5 * sin(t * (1.75 + (j % 4) * 0.23) + k)) *
+        faceClearance(x, y);
       if (pulse < 0.15) continue;
       const color = j % 3 ? "#c4ff64" : "#ffbb3b";
       glow(x, y, 5 + pulse * 7, color, pulse * 0.65);
@@ -744,9 +752,9 @@ function makeGrove(surface, reduced, onGift) {
     rain = false,
     meteor = 0,
     doze = false;
-  let grumpy = false;
+  let grumpy = false,
+    sulkStart = -10;
   const ink = "#091c29",
-    pine = "#186061",
     jade = "#27977c",
     mint = "#65dfa6",
     rim = "#b4fac3",
@@ -764,257 +772,213 @@ function makeGrove(surface, reduced, onGift) {
       return c.getContext("2d");
     },
   );
-  const walker = layer(78, 64);
+  // Auxiliary views use a fixed pose so they never inherit half a blink or jump.
+  const walker = layer(70, 58);
+  const camp = document.querySelector("#back-pet").getContext("2d");
   function updatePortraits() {
     const saved = g;
     for (const ctx of portraits) {
       g = ctx;
       g.clearRect(0, 0, 74, 51);
-      monster(37, 51, true);
+      monster(37, 51, "portrait");
     }
-    g = walker;
-    g.clearRect(0, 0, 78, 64);
-    monster(41, 50, false, true);
+    for (const ctx of [walker, camp]) {
+      g = ctx;
+      g.clearRect(0, 0, 70, 58);
+      monster(37, 46, "small");
+    }
     g = saved;
   }
-  function monster(x, y, portrait = false, small = false) {
-    const asleep = doze && !portrait && !small,
+  function monster(x, y, view = "island") {
+    const portrait = view === "portrait",
+      livePet = view === "island",
+      animated = livePet && !reduced();
+    const asleep = livePet && doze,
       mad = grumpy && !asleep,
       age = t - joy;
-    const happy = !small && !portrait && !mad && !asleep && age < 3.1;
-    const blink = asleep || (!small && !portrait && t % 4.3 > 4.14);
-    const jump = happy ? round(abs(sin(age * 7)) * max(0, 11 - age * 6)) : 0;
-    const lift = portrait ? 0 : round(sin(t * (mad ? 11 : asleep ? 1.6 : 3)));
+    // Draw the brows together first, then let the ears and paws settle.
+    const sulkAge = animated ? t - sulkStart : 1;
+    const pout = mad ? 1 - Math.pow(1 - min(1, sulkAge / 0.42), 3) : 0;
+    const happy = livePet && !mad && !asleep && age < 2.6;
+    // Crouch, push off, follow a single parabola, then absorb the landing.
+    const u = min(1, max(0, (age - 0.32) / 0.52));
+    const hop = happy && animated ? round(4 * u * (1 - u) * 9) : 0;
+    const press =
+      happy && animated
+        ? round(
+            max(0, 1 - abs(age - 0.23) / 0.1) * 2 +
+              max(0, 1 - abs(age - 0.9) / 0.08) * 2,
+          )
+        : 0;
+    const breath =
+      animated && !happy ? round(0.65 * sin(t * (asleep ? 1.6 : 2.1))) : 0;
+    const v = -20 + breath + press;
+    const blink = animated ? abs((t % 4.9) - 4.6) : 1;
     const sides = [-1, 1];
     g.save();
-    g.translate(round(x), round(y) - jump);
+    g.translate(round(x), round(y));
+    if (!portrait) disk(0, 9, 17 - round(hop * 0.5), 2, "#031923aa");
+    g.translate(0, -hop);
     if (!portrait) {
-      // A ridged tail with a lantern-bright flame at the tip.
-      const flick = round(sin(t * (mad ? 10 : 3)) * 4);
-      for (let i = 0; i < 23; i++) {
-        const a = -12 - i,
-          b = 5 - i * i * 0.036 + (flick * i) / 22;
-        disk(a, b, 4, 4, ink);
-        disk(a, b - 1, 3, 2, jade);
-        box(a, b - 3, 1, 2, mint);
-        if (i % 5 === 2) box(a - 1, b - 5, 2, 3, gold);
-      }
-      const ty = -16 + flick;
-      glow(-35, ty, 14, "#ff9945", 0.6);
-      disk(-35, ty, 5, 6, ink);
-      disk(-35, ty, 4, 5, "#ee6234");
-      line(-37, ty - 2, -36, ty - 7, "#ff9236", 2);
-      disk(-35, ty + 1, 3, 3, gold);
-      box(-36, ty - 1, 2, 4, cream);
-      dot(-32, ty - 6, yellow);
-      disk(0, -2, 19, 14, ink);
-      disk(0, -2, 17, 12, pine);
-      disk(1, 0, 15, 10, jade);
-      disk(1, 1, 12, 9, "#d48a49");
-      disk(1, 0, 11, 9, "#ffdc83");
-      disk(2, -2, 9, 7, cream);
-      for (let j = 0; j < 3; j++)
-        box(-5 + j, 1 + j * 3, 12 - j * 2, 1, "#e8ab60");
-      for (const i of sides) {
-        const u = i * 12,
-          v = 7 - (mad ? round(max(0, sin(t * 11 * i)) * 4) : 0);
-        disk(u, v, 8, 5, ink);
-        disk(u, v, 6, 3, jade);
-        disk(u, v - 1, 5, 2, mint);
-        for (let j = -1; j <= 1; j++) {
-          box(u + j * 3 - 1, v, 2, 3, pine);
-          box(u + j * 3 - 1, v, 2, 2, cream);
+      // Taper the bend from the fixed root all the way to the round tip.
+      const tail = animated ? sin(t * 1.85 - 0.75) * 2 : 0;
+      for (const outline of [true, false])
+        for (let k = 0; k <= 18; k++) {
+          const a = -13 - k,
+            progress = k / 18,
+            b = 2 - progress * progress * (14 - tail);
+          if (outline) disk(a, b, 4, 4, ink);
+          else {
+            disk(a, b, 3, 2, jade);
+            box(a, b - 2, 1, 2, mint);
+          }
         }
+      disk(-31, -13 + tail, 5, 5, ink);
+      disk(-31, -13 + tail, 4, 4, "#ed8c3d");
+      disk(-30, -14 + tail, 3, 3, gold);
+      box(-31, -16 + tail, 2, 2, cream);
+      disk(0, -4, 18, 14, ink);
+      disk(0, -4, 16, 12, jade);
+      disk(0, -4, 14, 11, mint);
+      disk(0, -1, 11, 9, "#ffc578");
+      disk(0, 0, 10, 8, "#ffeab8");
+      box(-4, 4, 9, 1, "#ffcd84");
+      for (const i of sides) {
+        const foot = i * 11;
+        disk(foot, 6, 7, 5, ink);
+        disk(foot, 6, 5, 3, jade);
+        disk(foot, 5, 5, 2, mint);
+        for (let j = -1; j <= 1; j++) box(foot + j * 3 - 1, 5, 2, 1, rim);
       }
-      // Scarf tails, stitched edge and a brass bell.
-      for (let j = 0; j < 16; j++) {
-        const v = -10 + round(j * 0.45 + sin(j * 0.29 - t * 4) * 1.5);
-        box(12 + j, v, 2, 7, ink);
-        box(12 + j, v + 1, 1, 4, j === 12 ? gold : "#e34d38");
-        dot(12 + j, v + 1, "#ff9560");
-      }
-      disk(0, -8, 19, 7, ink);
-      disk(0, -8, 18, 6, "#ab322c");
-      box(-14, -7, 29, 4, "#ef553b");
-      box(-11, -4, 23, 1, "#ff9560");
-      disk(1, -2, 4, 4, ink);
-      disk(1, -2, 3, 3, gold);
-      box(0, -4, 2, 2, cream);
-      box(0, -1, 3, 1, "#a45728");
-      dot(1, 0, ink);
     }
-    const v = -23 + lift;
     for (const i of sides) {
-      // Horns curve out and up. Each band has light and shadow.
-      for (let j = 0; j < 16; j++) {
-        const a = i * round(18 - j * 0.52 + sin(j * 0.32) * 1.5),
-          b = v - 25 + j,
-          w = round(j * 0.36);
+      // Short striped horns, tucked into the silhouette.
+      for (let k = 0; k <= 12; k++) {
+        const a = i * round(16 - k * 0.29),
+          b = v - 24 + k,
+          w = round(k * 0.38);
         box(a - w - 2, b, 2 * w + 5, 3, ink);
       }
-      for (let j = 1; j < 16; j++) {
-        const a = i * round(18 - j * 0.52 + sin(j * 0.32) * 1.5),
-          b = v - 25 + j,
-          w = round(j * 0.36);
-        const stripe = j === 6 || j === 11;
+      for (let k = 1; k <= 12; k++) {
+        const a = i * round(16 - k * 0.29),
+          b = v - 24 + k,
+          w = round(k * 0.38);
         box(
           a - w,
           b,
           2 * w + 1,
           1,
-          stripe ? "#c15c32" : j < 6 ? "#ffdf78" : "#ffa944",
+          k === 7 ? "#bf6330" : k < 6 ? "#ffe397" : "#ffa44e",
         );
-        box(a - w, b, min(w, 2), 1, stripe ? "#873733" : "#df7034");
-        if (!stripe) box(a + w - 1, b, 2, 1, cream);
+        if (w > 0) dot(a + w, b, cream);
       }
-      // Folded leaf ears. Inner coral cartilage and a single earring.
-      const wiggle = portrait ? 0 : round(sin(t * 4 + i) * 1.3) + (mad ? 5 : 0);
-      for (let j = 0; j < 16; j++) {
-        const a = i * (33 - j),
-          b = v - 8 + round(j * 0.23 + wiggle * (1 - j / 16)),
-          h = min(14, j + 1);
-        box(a - 1, b - 2, 3, h + 4, ink);
+      // Rounded side fins. One small twitch follows a blink.
+      const twitch =
+        animated && !asleep && blink < 0.28 ? round(2 * sin(blink * 11)) : 0;
+      for (let k = 0; k < 10; k++) {
+        const b =
+          v - 4 + round(k * 0.24 + (mad ? 4 * pout : twitch) * (1 - k / 10));
+        box(i * (27 - k) - 1, b - 2, 3, k + 6, ink);
       }
-      for (let j = 0; j < 16; j++) {
-        const a = i * (33 - j),
-          b = v - 8 + round(j * 0.23 + wiggle * (1 - j / 16)),
-          h = min(14, j + 1);
-        box(a, b, 1, h, jade);
+      for (let k = 0; k < 10; k++) {
+        const a = i * (27 - k),
+          b =
+            v - 4 + round(k * 0.24 + (mad ? 4 * pout : twitch) * (1 - k / 10));
+        box(a, b, 1, k + 2, jade);
         box(a, b, 1, 2, mint);
-        dot(a, b, rim);
-        if (j > 3) box(a, b + 3, 1, h - 4, "#a44c42");
-        if (j > 5) box(a, b + 4, 1, h - 6, "#ff996e");
-      }
-      if (i === 1) {
-        disk(28, v + 2 + wiggle, 2, 3, ink);
-        box(27, v + wiggle, 3, 4, gold);
-        box(28, v + 1 + wiggle, 1, 2, ink);
-        dot(27, v + wiggle, cream);
+        if (k >= 3) box(a, b + 2, 1, k - 1, "#ffaf89");
       }
     }
-    // Round cheeks, a dark rim below the chin and a moonlit crown.
-    const width = (j) => round(22 * (1 - (abs(j) / 17) ** 2.55) ** 0.4);
-    for (let j = -15; j <= 15; j++)
-      box(-width(j) - 2, v + j - 2, width(j) * 2 + 5, 5, ink);
-    for (let j = -15; j <= 15; j++) {
-      const w = width(j);
-      box(
-        -w,
-        v + j,
-        w * 2 + 1,
-        1,
-        j > 12 ? pine : j > 10 ? jade : j < -12 ? rim : mint,
+    const width = (j) =>
+      round(
+        21 * (1 - (abs(j) / 15.6) ** 2.55) ** 0.4 +
+          2 * pout * max(0, 1 - abs(j - 6) / 6),
       );
-      if (j >= -12 && j <= 11) {
-        box(-w, v + j, 3 + max(0, j - 6), 1, jade);
-        box(-w + 3, v + j, 2, 1, "#43c992");
-        box(w - 1, v + j, 2, 1, j > 6 ? jade : rim);
+    for (let j = -14; j <= 14; j++)
+      box(-width(j) - 2, v + j - 2, 2 * width(j) + 5, 5, ink);
+    for (let j = -14; j <= 14; j++) {
+      const w = width(j);
+      box(-w, v + j, 2 * w + 1, 1, j > 11 ? jade : j < -11 ? rim : mint);
+      if (j >= -11 && j <= 11) {
+        box(-w, v + j, 2 + max(0, j - 8), 1, "#3fbf91");
+        dot(w, v + j, rim);
       }
     }
-    for (const [a, b, w] of [
-      [-13, -10, 6],
-      [-16, -8, 4],
-      [8, -12, 4],
-      [15, -8, 2],
-      [-5, -7, 2],
-      [1, -10, 3],
-      [5, -8, 2],
-      [-18, 2, 2],
-      [17, 1, 2],
-    ]) {
-      box(a, v + b, w, 2, b < -9 ? rim : "#38b789");
-      dot(a, v + b - 1, cream);
-    }
-    for (const [a, h] of [
-      [-5, 4],
-      [0, 7],
-      [5, 3],
-    ]) {
-      for (let j = 0; j < h; j++) {
-        const b = v - 14 - j,
-          w = h - j;
-        box(a - w + j * 0.4, b - 2, w * 2, 2, ink);
-        box(a - w + j * 0.4, b, w * 2, 2, j > h - 3 ? rim : mint);
-      }
-    }
+    box(-11, v - 10, 6, 2, "#dcffce");
+    box(-14, v - 8, 3, 2, rim);
+    box(10, v - 9, 3, 2, "#46c493");
+    box(14, v - 7, 2, 2, "#46c493");
     for (const i of sides) {
-      const u = i * 10,
-        eyeY = v + 1;
-      if (mad) disk(i * 14, v + 6, 7, 4, "#ff7857");
-      else disk(i * 15, v + 6, 4, 2, "#ff9d83");
-      for (let j = 0; j < 3; j++)
-        line(i * 15 - 2 + j * 2, v + 6, i * 15 - 3 + j * 2, v + 7, "#ffd1a0");
-      if (happy || blink) {
-        box(u - 4, eyeY, 9, 2, ink);
+      const a = i * 9,
+        b = v;
+      disk(
+        i * 15,
+        b + 5,
+        4 + round(pout),
+        2 + round(pout),
+        mad ? "#ff907c" : "#ff9c89",
+      );
+      if (mad) {
+        // A shallow brow leaves the eye highlights visible.
+        const brow = b - 9 + round(3 * pout);
+        line(a - i * 4, brow + 1, a + i * 2, brow - 1, ink, 2);
+        box(a + i * 3, brow - 1, 2, 1, ink);
+      }
+      box(i * 15 - 2, b + 4, 1, 2, "#ffdbb0");
+      box(i * 15 + 1, b + 4, 1, 2, "#ffdbb0");
+      if (asleep || blink < 0.055 || happy) {
+        box(a - 4, b, 9, 2, ink);
         if (happy) {
-          box(u - 2, eyeY - 2, 5, 2, ink);
-          dot(u - 4, eyeY + 2, ink);
-          dot(u + 4, eyeY + 2, ink);
+          box(a - 2, b - 2, 5, 2, ink);
+          box(a - 4, b + 1, 2, 2, ink);
+          box(a + 3, b + 1, 2, 2, ink);
         }
       } else {
-        const dx = portrait || mad ? 0 : round(max(-1, min(1, mouse - 1))),
-          dy = portrait || mad ? 0 : round(tilt * 0.5);
-        disk(u, eyeY, 5, 6, "#a6f5bc");
-        disk(u, eyeY - 1, 5, 6, ink);
-        disk(u + dx, eyeY, 4, 4, mad ? "#9b392b" : "#285061");
-        disk(u + dx, eyeY - 1 + dy, 4, 4, "#101626");
-        box(u - 3 + dx, eyeY - 4 + dy, 3, 3, "#fffef1");
-        dot(u + 1 + dx, eyeY - 2 + dy, cream);
-        box(u + 1, eyeY + 2, 2, 2, mad ? gold : "#7be2d0");
-        if (mad) {
-          for (let j = 0; j < 12; j++)
-            box(u + i * (j - 6), v - 8, 1, 8 - round(j * 0.48), mint);
-          line(u - i * 6, v - 1, u + i * 5, v - 7, ink, 3);
-        } else box(u - 2, v - 8, 4, 1, "#228778");
+        const ry = blink < 0.105 ? 3 : 5 - round(pout);
+        disk(a, b, 4, ry, ink);
+        box(a - 3, b - ry + 1, 3, 3, "#fffef2");
+        box(a + 1, b + ry - 3, 2, 2, "#73bbba");
       }
-      dot(i * 2, v + 3, pine);
     }
     if (mad) {
-      box(-4, v + 7, 9, 2, ink);
-      box(-6, v + 8, 3, 3, ink);
-      box(4, v + 8, 3, 3, ink);
-      box(2, v + 9, 2, 2, cream);
+      // Little lower lip and the tip of a single fang.
+      box(-2, v + 9, 5, 1, "#ffb399");
+      box(-3, v + 6, 7, 2, ink);
+      box(-4, v + 7, 2, 2, ink);
+      box(3, v + 7, 2, 2, ink);
+      box(1, v + 8, 2, 1, cream);
+      dot(2, v + 9, cream);
+    } else if (asleep) {
+      box(-2, v + 7, 5, 1, ink);
     } else {
-      const h = happy && age < 0.86 && sin(t * 25) > 0 ? 3 : happy ? 7 : 4;
-      box(-6, v + 6, 13, h - 1, ink);
-      box(-4, v + 7, 9, h, ink);
-      box(-2, v + 5 + h, 5, 2, "#ff706b");
-      for (const a of [-5, 3]) {
-        box(a, v + 6, 3, 2, cream);
-        dot(a + 1, v + 8, "white");
+      const h = happy ? (age < 0.36 ? 3 : 6) : 4;
+      box(-5, v + 5, 11, h - 1, ink);
+      box(-3, v + 6, 7, h, ink);
+      box(-2, v + 4 + h, 5, 2, "#ff7774");
+      for (const a of [-4, 2]) {
+        box(a, v + 5, 3, 2, cream);
+        dot(a + 1, v + 7, "white");
       }
     }
-    if (portrait) g.clearRect(-37, -6, 74, 8);
+    if (portrait) g.clearRect(-37, -5, 74, 7);
     for (const i of sides) {
-      const a = i * (portrait ? 15 : 16),
-        b = portrait ? -6 : happy ? round(sin(t * 13) * 2) - 10 : mad ? -6 : -4;
-      disk(a, b, 6, 5, ink);
-      disk(a, b, 5, 4, jade);
-      disk(a, b - 1, 4, 3, mint);
-      box(a - 2, b - 3, 4, 1, rim);
-      for (let j = -1; j < 2; j++) box(a + j * 3 - 1, b + 1, 2, 2, cream);
+      const a = i * (14 - round(6 * pout)),
+        b = portrait
+          ? -5
+          : -3 + breath + press - round(hop * 0.45) - round(2 * pout);
+      disk(a, b, 5, 4, ink);
+      disk(a, b, 4, 3, jade);
+      disk(a, b - 1, 4, 2, mint);
+      box(a - 2, b - 2, 3, 1, rim);
+      dot(a + 2, b - 2, rim);
     }
-    if (portrait || small) {
+    if (!livePet) {
       g.restore();
       return;
     }
-    if (mad) {
-      // Stomping, an anger mark and little puffs of steam.
-      for (const i of sides) {
-        const k = (t * 1.65 + (i + 1) * 0.25) % 1;
-        g.globalAlpha = 1 - k;
-        disk(i * (26 + 9 * k), -24 - 16 * k, round(3 + k * 2), 3, cream);
-        g.globalAlpha = 1;
-        for (const j of sides) {
-          const a = 2 + i * 2,
-            b = -49 + lift + j * 2;
-          line(a, b, a + i * 4, b, "#ff6452", 2);
-          line(a, b, a, b + j * 4, "#ff6452", 2);
-        }
-      }
-    } else if (happy) heartPixel(0, -60 + lift, 2);
-    else if (!asleep && (curious || (t % 16 > 11 && t % 16 < 14))) {
-      const b = -66 + lift;
+    if (happy) heartPixel(0, -55, 2);
+    else if (!mad && !asleep && (curious || (t % 16 > 11 && t % 16 < 14))) {
+      const b = -63 + breath;
       disk(-7, b + 15, 2, 2, yellow);
       disk(-12, b + 11, 3, 3, yellow);
       disk(-18, b, 14, 11, ink);
@@ -1033,7 +997,7 @@ function makeGrove(surface, reduced, onGift) {
       for (let j = 0; j < 3; j++) {
         const n = 2 + j,
           a = 24 + j * 6,
-          b = -36 - j * 6 + lift;
+          b = -36 - j * 6 + breath;
         box(a, b, n, 1, yellow);
         line(a + n - 1, b, a, b + n, yellow);
         box(a, b + n, n, 1, yellow);
@@ -1182,7 +1146,7 @@ function makeGrove(surface, reduced, onGift) {
       glow(401, 171, 60, "#ff911c", 0.22 + 0.04 * sin(t * 4));
     }
     doorstep();
-    monster(341, 196);
+    monster(342, 197);
     g.restore();
     g.save();
     g.translate(round(shift), round(bob + pitch));
@@ -1233,7 +1197,7 @@ function makeGrove(surface, reduced, onGift) {
         v = 147 + y * 0.93 + cos(t * 0.8 + p) * 8,
         lit = sin(t * 2 + p);
       if (lit < -0.2) continue;
-      g.globalAlpha = 0.43 + 0.53 * lit;
+      g.globalAlpha = (0.43 + 0.53 * lit) * faceClearance(u, v);
       if (z > 0.72) glow(u, v, 6, "#ffbf35", 0.79);
       box(u, v, z > 0.92 ? 2 : 1, 1, yellow);
     }
@@ -1312,6 +1276,7 @@ function makeGrove(surface, reduced, onGift) {
   function effect(key, x = 0, y = 0) {
     if (key === "knock") knock();
     if (key === "angry") {
+      if (!grumpy) sulkStart = t;
       grumpy = true;
       joy = -10;
       doze = false;
@@ -1355,14 +1320,14 @@ function makeGrove(surface, reduced, onGift) {
       ((e.clientY - b.y) * H) / b.height,
     ];
   }
-  surface.onpointermove = (e) => {
+  surface.parentNode.onpointermove = (e) => {
     const [x, y] = point(e);
     if (e.pointerType === "mouse") {
       mouse = (x / W - 0.5) * 9;
       tilt = (y / H - 0.5) * 4;
     }
   };
-  surface.onpointerleave = () => {
+  surface.parentNode.onpointerleave = () => {
     mouse = tilt = 0;
   };
   surface.onclick = (e) => {
