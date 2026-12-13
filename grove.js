@@ -1036,17 +1036,28 @@ function makeGrove(surface, reduced, onGift, getMood) {
     if (happy) heartPixel(0, -55, 2);
     else if (thinking) {
       const b = -63 + breath;
-      disk(-7, b + 15, 2, 2, yellow);
-      disk(-12, b + 11, 3, 3, yellow);
-      disk(-18, b, 14, 11, ink);
-      disk(-18, b, 13, 10, cream);
-      disk(-18, b, 7, 7, "#844425");
-      disk(-18, b - 1, 6, 6, "#ffb450");
+      disk(-6, b + 18, 2, 2, yellow);
+      disk(-11, b + 14, 3, 3, yellow);
+      // One rounded thought bubble for both the greeting and the cookie.
+      for (const [radius, color] of [
+        [12, ink],
+        [11, cream],
+      ]) {
+        disk(-34, b, radius, radius, color);
+        disk(-9, b, radius, radius, color);
+        box(-34, b - radius, 25, 2 * radius + 1, color);
+      }
+      // Pixel lettering stays sharp at the same scale as the sprite.
+      for (const x of [-39, -33, -26]) box(x, b - 5, 2, 10, ink);
+      box(-37, b - 1, 4, 2, ink);
+      for (const y of [-5, 3]) box(-28, b + y, 6, 2, ink);
+      disk(-10, b, 7, 7, "#844425");
+      disk(-10, b - 1, 6, 6, "#ffb450");
       for (const [a, y] of [
-        [-20, -4],
-        [-15, -2],
-        [-21, 1],
-        [-17, 2],
+        [-12, -4],
+        [-7, -2],
+        [-13, 1],
+        [-9, 2],
       ])
         box(a, b + y, 2, 2, wood);
     }

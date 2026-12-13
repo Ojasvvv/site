@@ -446,6 +446,7 @@ h1 > span + span {
   text-shadow: 0 0.037em #82492b;
 }
 .lead {
+  text-wrap: balance;
   max-width: min(33vw, 53ch);
   color: #e0ede3;
   line-height: 1.54;
@@ -2279,9 +2280,9 @@ dialog#snack {
 
 /* Coordinates of the cookie balloon in the grove's 576 x 336 grid. */
 #thought {
-  left: 56.25%;
+  left: 55.7%;
   top: 40%;
-  width: 6.6%;
+  width: 10%;
   height: 9%;
   min-width: 44px;
   min-height: 44px;
@@ -2349,9 +2350,6 @@ dialog#snack {
   #talk-title {
     padding: 4px 26px 0;
   }
-  .world-tools {
-    gap: 6px;
-  }
   .facts {
     font-size: 11px;
   }
@@ -2360,9 +2358,6 @@ dialog#snack {
   }
 }
 @media (max-width: 360px) {
-  .world-tools {
-    gap: 4px;
-  }
   .facts {
     font-size: 10px;
   }
@@ -2754,10 +2749,18 @@ dialog#snack {
 .night-sky {
   display: none;
 }
+/* The island itself stays tappable on phones, including in landscape. */
+@media (max-width: 700px),
+  (max-height: 510px) and (orientation: landscape) and (pointer: coarse) {
+  .hero .world-tools {
+    display: none;
+  }
+}
+
 /* Portrait phones: the island connects the title to the introduction. */
 @media (max-width: 700px) and (min-height: 511px), (max-width: 539px) {
   .hero {
-    --world: min(203vw, max(126vw, 88svh, calc(145svh - 429px)));
+    --world: min(210vw, max(132vw, 94svh, calc(137svh - 295px)));
     --column: min(calc(100% - 2 * var(--edge)), 470px);
     --rhythm: clamp(11px, calc(4svh - 13px), 24px);
     flex-direction: column;
@@ -2823,66 +2826,33 @@ dialog#snack {
     width: 100%;
     position: relative;
     inset: auto;
-    height: calc(var(--world) * 0.56);
+    height: calc(var(--world) * 336 / 576);
     margin-top: calc(var(--world) * -0.079);
-    margin-bottom: -46px;
-    mask-image: linear-gradient(transparent, #000 17% 79%, transparent 99%);
+    /* Fade the lake beneath the first line, keeping the island proportional. */
+    margin-bottom: calc(-1 * var(--rhythm) - 1.2em);
+    mask-image: linear-gradient(
+      transparent,
+      #000 17% 84%,
+      #0008 92%,
+      transparent
+    );
   }
   .hero .world {
     left: max(50%, calc(100% - var(--world) * 0.289));
     transform: translateX(-71.1%);
   }
-  .hero .world-tools {
-    order: 3;
-    gap: clamp(8px, 3vw, 14px);
-    width: var(--column);
-    justify-content: center;
-    animation: arrive 0.8s 0.35s var(--ease-out) backwards;
-  }
-  .world-tools:before,
-  .world-tools:after {
-    content: "";
-    height: 2px;
-    flex: 1;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      #477967 84%,
-      transparent 84% 90%,
-      #ffd17b 90% 95%,
-      transparent 95%
-    );
-  }
-  .world-tools:after {
-    transform: rotate(180deg);
-  }
-  .hero .world-tools button {
-    background: #062429dc;
-    color: #adf2cb;
-    border: 1px solid #658f7f;
-    box-shadow: inset 0 -3px #113938;
-    border-radius: 6px;
-  }
-  .hero .world-tools button:focus-visible {
-    outline-offset: -4px;
-  }
-  .hero #weather[aria-pressed="true"] {
-    color: var(--gold);
-    border-color: var(--gold);
-  }
   .hero .lead {
-    order: 4;
+    order: 3;
     margin: var(--rhythm) auto 0;
     width: var(--column);
     max-width: 38ch;
     text-align: center;
-    text-wrap: balance;
     font-size: clamp(15px, min(4.25vw, 2.25svh), 19px);
     line-height: 1.45;
     color: #ebf5e9;
   }
   .hero .actions {
-    order: 5;
+    order: 4;
     width: var(--column);
     margin: var(--rhythm) 0 0;
     gap: clamp(10px, 3.3vw, 16px);
@@ -2898,7 +2868,7 @@ dialog#snack {
     flex: 1.4 1 0;
   }
   .hero .facts {
-    order: 6;
+    order: 5;
     justify-content: center;
     align-items: center;
     flex-flow: row nowrap;
@@ -2928,7 +2898,7 @@ dialog#snack {
 }
 @media (max-width: 700px) and (max-height: 650px) and (orientation: portrait) {
   .hero {
-    --world: min(177vw, max(126vw, 89svh));
+    --world: min(186vw, max(130vw, 94svh));
     --rhythm: 10px;
   }
   .hero h1 {

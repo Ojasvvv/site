@@ -1,6 +1,6 @@
 # Ojasv Kushwah
 
-Open `index.html` directly or serve the folder with `python3 -m http.server 8000`. No build or application server is needed. Assets load locally. Biting or sharing a cookie plays a local recording. The speaker buttons on the island and in the cookie dialog mute all sound effects together.
+Open `index.html` directly or serve the folder with `python3 -m http.server 8000`. No build or application server is needed. Assets load locally. Biting or sharing a cookie plays a local recording. The speaker in the cookie dialog mutes all sound effects. Larger screens also show sound, rain and motion controls on the island.
 
 ## Change the scene
 
@@ -13,13 +13,13 @@ Open `index.html` directly or serve the folder with `python3 -m http.server 8000
 
 ## Explore
 
-Tap the green monster or its floating cookie. Sharing makes it happy. Dismissing a partially eaten cookie is safe. Eat the last bite and it walks into the cabin. Knock and promise to share to coax it back outside. Each return takes another exchange. After five promises, breaking the fifth one locks the door until reload.
+Tap the green monster or its floating “HI” bubble. Sharing makes it happy. Dismissing a partially eaten cookie is safe. Eat the last bite and it walks into the cabin. Knock and promise to share to coax it back outside. Each return takes another exchange. After five promises, breaking the fifth one locks the door until reload.
 
 The orange monster above Profile has a separate story. Move the pointer away to resume hopping after a poke. Poke it twice for warnings, then once more for three bursts of pixel stars. Apologize to start over. Refreshing the page resets both monsters.
 
 Tap the observatory to send meteors across the sky. Pet the sleeping cat above Profile to wake it up.
 
-Ctrl+K or Command+K opens search. Try typing `sort`, `chip`, `stars`, `cookie` or `rain`. Motion follows the operating system preference and can also be paused in the scene. Paused motion skips the walk and footsteps. Motion, sound preferences and the best star game score are saved locally when browser storage is available.
+Ctrl+K or Command+K opens search. Try typing `sort`, `chip`, `stars`, `cookie` or `rain`. Motion follows the operating system preference and can also be paused in the desktop scene. Paused motion skips the walk and footsteps. Motion, sound preferences and the best star game score are saved locally when browser storage is available.
 
 ## Sound effects
 
