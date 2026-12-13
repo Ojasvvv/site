@@ -329,7 +329,7 @@
   // The recording has a short lead-in for the flight. Starting playback
   // in the original tap also works on mobile browsers with autoplay limits.
   const travelMs = 640;
-  const crunch = new Audio("assets/bite.mp3");
+  const crunch = new Audio("assets/bite.wav");
   crunch.preload = "auto";
   let sounds = read("crunch", true);
   const soundButton = $("#crunch");

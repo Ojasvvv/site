@@ -15,7 +15,7 @@ Try the monster, the cabin door and windows, the moon, the chimney, the waterfal
 
 ## Sound effect
 
-`assets/bite.mp3` is an edited excerpt of [CrunchyBite.wav by mmg67](https://freesound.org/people/mmg67/sounds/567926/), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The 640 ms lead-in matches the cookie flight. Direct bites skip it.
+`assets/bite.wav` uses the supplied Mixkit recording “Animal eating herb” (2241), converted to 16-bit stereo at 44.1 kHz. The 640 ms lead-in matches the cookie flight. Direct bites skip it.
 
 ## Frontend screenshots
 
