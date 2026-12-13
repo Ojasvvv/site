@@ -141,7 +141,6 @@ nav,
 .project-links a,
 .mail,
 .footer-links,
-.palette-head,
 .instrument figcaption {
   display: flex;
   align-items: center;
@@ -149,7 +148,6 @@ nav,
 .nav,
 .hero-foot,
 .section-head,
-.palette-head,
 .instrument figcaption {
   justify-content: space-between;
 }
@@ -195,13 +193,6 @@ nav a:after {
 }
 .nav-tools {
   gap: clamp(18px, 2.4vw, 48px);
-}
-#close-menu {
-  font: 12px var(--sans);
-  padding: 2px 6px;
-  border: 1px solid #c9ffe055;
-  border-radius: 4px;
-  color: #d6e7db;
 }
 #menu,
 .narrow {
@@ -965,33 +956,6 @@ dialog[open] {
 #snack .close {
   font-size: 25px;
 }
-#palette-title {
-  font-size: 48px;
-}
-.palette-head {
-  margin-bottom: 24px;
-}
-#query {
-  width: 100%;
-  margin: 10px 0 14px;
-  padding: 12px;
-  background: var(--ink);
-}
-#results button {
-  display: flex;
-  align-items: center;
-  text-align: left;
-  width: 100%;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-}
-#results button:after {
-  content: "↗";
-  margin-left: auto;
-}
-#results button:hover {
-  color: var(--mint);
-}
 #sculpture {
   width: 100%;
   height: min(400px, 46svh);
@@ -1629,7 +1593,6 @@ dialog:after,
   right: -16px;
 }
 dialog .close,
-#close-menu,
 #crunch {
   border-radius: 0;
   border: 2px solid #68a082;
@@ -1647,13 +1610,9 @@ dialog .close,
   height: 38px;
 }
 dialog .close:hover,
-#close-menu:hover,
 #crunch:hover {
   background: #285947;
   border-color: var(--gold);
-}
-#close-menu {
-  padding: 8px 10px;
 }
 #crunch {
   left: 18px;
@@ -1791,11 +1750,9 @@ dialog#snack {
   top: 14px;
   left: 14px;
 }
-#results button,
 #fortune,
 #score,
-.instrument figcaption,
-#palette label {
+.instrument figcaption {
   font-family: var(--sans);
 }
 #toast {
@@ -1884,8 +1841,7 @@ dialog#snack {
   }
   .world-tools button,
   dialog .close,
-  #crunch,
-  #close-menu {
+  #crunch {
     min-width: 44px;
     min-height: 44px;
   }
@@ -1942,9 +1898,6 @@ dialog#snack {
   }
   .panel {
     padding-inline: clamp(18px, 5vw, 32px);
-  }
-  #query {
-    font-size: 16px;
   }
   #shot .panel {
     padding: 7px;

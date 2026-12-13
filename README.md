@@ -7,7 +7,7 @@ Open `index.html` directly or serve the folder with `python3 -m http.server 8000
 - `grove.js` draws the island and the monster with Canvas. The scene uses a 576 × 336 grid. The sky, forests, cabin and grass are cached in separate layers. Moving water samples the current frame, including the light from the cabin.
 - `scenery.js` draws the observatory, lamplit desk, train, woodland chess setting and mailbox. Each illustration has a cached background. Only visible scenes need animation frames.
 - `style.css` controls the page palette, layout, pixel font, transitions and responsive placement of the interactive areas. The positions of the moon, chimney, lights, waterfall and monster use percentages of the grid.
-- `site.js` handles the cookie, keepsakes, campfire, scrolling, search, screenshots, and other surprises. The puzzle and interactive chip live in `puzzle.js` and `module.js`.
+- `site.js` handles the cookie, keepsakes, campfire, scrolling, screenshots, and other surprises. The puzzle and interactive chip live in `puzzle.js` and `module.js`.
 - `story.js` handles the cabin visits, dialogue, trail monster and sound cues. The grove controls the walk and door timing.
 - `index.html` contains the portfolio copy and links. The résumé, project screenshots and fonts are in `assets`. The fonts include their licenses.
 
@@ -19,7 +19,7 @@ The orange monster above Profile has a separate story. Move the pointer away to 
 
 Tap the observatory to send meteors across the sky. Pet the sleeping cat above Profile to wake it up.
 
-Ctrl+K or Command+K opens search. Try typing `sort`, `chip`, `stars`, `cookie` or `rain`. Motion follows the operating system preference and can also be paused in the desktop scene. Paused motion skips the walk and footsteps. Motion, sound preferences and the best star game score are saved locally when browser storage is available.
+Motion follows the operating system preference and can also be paused in the desktop scene. Paused motion skips the walk and footsteps. Motion, sound preferences and the best star game score are saved locally when browser storage is available.
 
 ## Sound effects
 
