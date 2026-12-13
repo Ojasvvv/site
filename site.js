@@ -21,14 +21,16 @@
     header = $(".mast"),
     menu = $("#menu");
   let toastTimer;
-  function notify(text) {
+  function notify(text, speaker = "island") {
     const toast = $("#toast");
+    effect.speaker(toast, speaker);
     toast.querySelector("span").textContent = text;
     toast.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove("show"), 2900);
   }
   function open(id) {
+    $("#toast").classList.remove("show");
     const box = document.getElementById(id);
     box.showModal();
     box.querySelector(".panel").scrollTop = 0;
@@ -195,33 +197,13 @@
       );
     });
   }
-  // The mood belongs to the visitor. Sleep, blinking and a celebratory hop
-  // are transient poses, so none of them change what a reload restores.
-  function readMood() {
-    const value = read("mood", "calm");
-    return value === "angry" || value === "happy" ? value : "calm";
-  }
-  let mood = readMood();
+  // The current visit is the lifetime of both monster stories.
+  let mood = "calm";
   const effect = makeGrove($("#grove"), reduced, gift, () => mood);
-  function rememberMood(next) {
-    const changed = next !== mood;
+  function setMood(next) {
     mood = next;
-    save("mood", mood);
-    if (changed) effect(next === "angry" ? "angry" : "mood");
+    effect(next === "angry" ? "angry" : "mood");
   }
-  function syncMood() {
-    const next = readMood();
-    if (next === mood) return;
-    mood = next;
-    effect("mood");
-    if ($("#snack").open && bites === 0) updateInvitation();
-  }
-  window.addEventListener("storage", (e) => {
-    if (e.key === "ok-mood" || e.key === null) syncMood();
-  });
-  window.addEventListener("pageshow", (e) => {
-    if (e.persisted) syncMood();
-  });
   function motionChange() {
     root.classList.toggle("still", reduced());
     const control = $("#motion");
@@ -376,13 +358,32 @@
   crunch.preload = "auto";
   let sounds = read("crunch", true);
   const soundButton = $("#crunch");
+  const sceneSound = soundButton.cloneNode(true);
+  sceneSound.id = "sound";
+  $(".world-tools").prepend(sceneSound);
+  const story = createStory({
+    effect,
+    open,
+    notify,
+    reduced,
+    audible: () => sounds,
+    setMood,
+    wakeMonster,
+    reveal: revealMonster,
+  });
   function updateSoundButton() {
-    soundButton.setAttribute("aria-pressed", String(sounds));
-    soundButton.title = sounds ? "Mute cookie sounds" : "Enable cookie sounds";
+    for (const button of [soundButton, sceneSound]) {
+      button.setAttribute("aria-pressed", String(sounds));
+      button.setAttribute("aria-label", "Sound effects");
+      button.title = sounds ? "Mute sound effects" : "Enable sound effects";
+    }
   }
-  soundButton.onclick = () => {
+  soundButton.onclick = sceneSound.onclick = () => {
     sounds = !sounds;
-    if (!sounds) crunch.pause();
+    if (!sounds) {
+      crunch.pause();
+      story.mute();
+    }
     save("crunch", sounds);
     updateSoundButton();
   };
@@ -397,11 +398,13 @@
   }
   let bites = 0,
     delivering = false;
-  function updateInvitation() {
-    $("#fortune").textContent =
-      mood === "angry"
-        ? "You ate my last cookie. Save me a bite?"
-        : "I baked two. You get the big one.";
+  function revealMonster() {
+    const bounds = $("#grove").getBoundingClientRect();
+    const y = bounds.top + bounds.height * 0.53;
+    if (y - 90 < header.offsetHeight || y + 65 > innerHeight) {
+      $("#door").scrollIntoView({ block: "center", behavior: "instant" });
+      land.style.transform = "";
+    }
   }
   function wakeMonster() {
     if (!lights) {
@@ -413,23 +416,20 @@
     bite = $("#eat"),
     feed = $("#feed");
   function snack() {
-    if ($("dialog[open]") || delivering) return;
+    if ($("dialog[open]") || delivering || !story.available()) return;
     bites = 0;
     drawCookie(cookie.getContext("2d"));
     $("#gift-title").textContent = "Here’s a cookie.";
-    updateInvitation();
+    $("#fortune").textContent = "Save me a bite?";
     bite.textContent = "Take a bite";
     feed.hidden = false;
     open("snack");
   }
-  $("#creature").onclick = snack;
+  $("#thought").onclick = $("#creature").onclick = snack;
   cookie.onclick = () => bite.click();
   bite.onclick = () => {
     if (!$("#snack").open) return;
-    if (bites === 4) {
-      $("#snack").close();
-      return;
-    }
+    if (bites >= 4) return;
     chomp();
     bites++;
     drawCookie(cookie.getContext("2d"), bites);
@@ -450,17 +450,14 @@
       "Just crumbs?! I wanted a bite!",
     ][bites];
     if (bites === 4) {
-      $("#gift-title").textContent = "All yours!";
-      feed.hidden = true;
-      bite.textContent = "Thanks!";
-      wakeMonster();
-      rememberMood("angry");
+      $("#snack").close();
+      story.lastBite();
     }
   };
   feed.onclick = () => {
     if (delivering || bites === 4 || !$("#snack").open) return;
     delivering = true;
-    rememberMood("happy");
+    setMood("happy");
     chomp(!reduced());
     const source = cookie.getBoundingClientRect();
     $("#snack").close();
@@ -550,8 +547,8 @@
     effect("moon");
     burst($("#moon"));
   };
-  $("#door").onclick = () => effect("knock");
   $("#lights").onclick = () => {
+    if (story.home()) return;
     lights = !lights;
     effect("lights");
     notify(lights ? "Rise and shine!" : "Shhh. Tiny monster sleeping.");
@@ -590,6 +587,7 @@
     setTimeout(() => {
       if (
         $("#board").getBoundingClientRect().bottom > 0 &&
+        !story.home() &&
         !$("dialog[open]") &&
         $("#move-line").textContent.includes("#")
       )
@@ -674,14 +672,14 @@
     const track = document.createElement("div");
     track.className = "trail";
     track.innerHTML =
-      '<canvas width="576" height="50" aria-hidden="true"></canvas><button aria-label="Catch the little monster"></button>';
+      '<canvas width="576" height="50" aria-hidden="true"></canvas><button aria-label="Poke the trail monster"></button>';
     const mascot = effect.walker;
     mascot.setAttribute("aria-hidden", "true");
     track.querySelector("button").append(mascot);
     $("#profile").before(track);
     const path = track.querySelector("canvas").getContext("2d");
     const runner = track.querySelector("button");
-    runner.onclick = snack;
+    runner.onclick = story.warn;
     // Each landing follows the same contour that we draw under the pines.
     const ridge = (x) =>
       35 + Math.round(Math.cos(x * 0.04) * 5 + Math.sin(x * 0.08) * 3);
@@ -728,6 +726,7 @@
     }
     new ResizeObserver(crossTrail).observe(track);
     document.addEventListener("motionchange", crossTrail);
+    $("#apologize").addEventListener("click", () => journey?.play());
     runner.onpointerenter = runner.onfocus = () => journey?.pause();
     runner.onpointerleave = runner.onblur = () => {
       if (!runner.matches(":hover,:focus")) journey?.play();
@@ -965,7 +964,7 @@
   ]);
   for (const [label, id] of [
     ["Selected work", "work"],
-    ["Profile and skills", "profile"],
+    ["Profile", "profile"],
     ["Experience", "experience"],
     ["Chess and other interests", "elsewhere"],
     ["Contact", "contact"],

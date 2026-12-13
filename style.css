@@ -1706,8 +1706,8 @@ dialog .close:hover,
 #crunch svg {
   width: 21px;
 }
-#crunch[aria-pressed="true"] .off,
-#crunch[aria-pressed="false"] .on {
+:is(#crunch, #sound)[aria-pressed="true"] .off,
+:is(#crunch, #sound)[aria-pressed="false"] .on {
   display: none;
 }
 #snack {
@@ -2365,5 +2365,124 @@ dialog#snack {
     height: auto;
     max-height: none;
     cursor: zoom-out;
+  }
+}
+
+/* Coordinates of the cookie balloon in the grove's 576 x 336 grid. */
+#thought {
+  left: 56.25%;
+  top: 40%;
+  width: 6.6%;
+  height: 9%;
+  min-width: 44px;
+  min-height: 44px;
+}
+#thought:focus-visible {
+  outline: 2px dashed var(--gold);
+}
+#sound .off {
+  color: var(--gold);
+}
+#sound[aria-pressed="true"] {
+  color: var(--paper);
+  border-color: #cfefde55;
+}
+.story {
+  width: min(445px, 89vw);
+  text-align: center;
+}
+.story .panel {
+  padding: 44px 28px 30px;
+}
+.story h3 {
+  font-size: clamp(31px, 5vw, 44px);
+  color: var(--gold);
+  text-wrap: balance;
+}
+.story .primary {
+  margin-top: 22px;
+  line-height: 1.22;
+  min-height: 48px;
+  padding: 12px 20px;
+}
+#talk-title {
+  padding: 0 23px;
+}
+#speech {
+  font-size: clamp(16px, 2vw, 18px);
+  margin: 22px auto 0;
+  min-height: 3.2em;
+  display: grid;
+  align-content: center;
+  text-wrap: balance;
+  color: var(--paper);
+}
+#promises {
+  color: var(--mint);
+  font-size: 13px;
+  margin-top: 10px;
+}
+#barrage {
+  display: block;
+  width: 100%;
+  margin: 0 auto 12px;
+}
+#truce .panel {
+  padding-top: 26px;
+}
+@media (max-width: 480px) {
+  .story .panel {
+    padding-inline: 18px;
+  }
+  .story .primary {
+    font-size: 15px;
+  }
+  #talk-title {
+    padding: 4px 26px 0;
+  }
+  .world-tools {
+    gap: 6px;
+  }
+  .facts {
+    font-size: 11px;
+  }
+  .facts span {
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .world-tools {
+    gap: 4px;
+  }
+  .facts {
+    font-size: 10px;
+  }
+  .facts svg {
+    width: 12px;
+  }
+}
+@media (max-height: 460px) {
+  .story .panel {
+    padding-block: 20px;
+  }
+  .story h3 {
+    font-size: 29px;
+  }
+  #speech {
+    margin-top: 10px;
+    font-size: 15px;
+    min-height: 2.8em;
+  }
+  #barrage {
+    width: auto;
+    max-width: 80%;
+    height: 22svh;
+    margin-bottom: 4px;
+  }
+  .story .primary {
+    margin-top: 10px;
+  }
+  #truce .panel {
+    padding-top: 12px;
   }
 }

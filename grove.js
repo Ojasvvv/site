@@ -540,101 +540,126 @@ function makeGrove(surface, reduced, onGift, getMood) {
       }
     }
   }
-  let doorTime = -10,
-    doorTimer;
-  const door = surface.parentNode.querySelector("#door");
-  function knock() {
-    doorTime = t;
-    door.setAttribute("aria-label", "BOOOO! A little ghost appeared.");
-    clearTimeout(doorTimer);
-    doorTimer = setTimeout(() => {
-      doorTime = -10;
-      door.setAttribute("aria-label", "Knock on the cabin door");
-      render();
-    }, 3200);
+  const door = surface.parentNode.querySelector("#door"),
+    pet = surface.parentNode.querySelector("#creature"),
+    thought = surface.parentNode.querySelector("#thought");
+  const clamp01 = (value) => max(0, min(1, value));
+  const startWalk = 0.42,
+    walkSeconds = 2.06,
+    shutAt = startWalk + walkSeconds,
+    duration = shutAt + 0.25;
+  let trip = null,
+    inside = false,
+    linger = 0;
+  // Run the path backwards on the way out. Door, footfalls and perspective
+  // all use this same clock. Background tabs never accumulate missed steps.
+  function travel(inward, events) {
+    if (trip) return;
+    trip = { inward, events, elapsed: 0, walking: false };
+    pet.hidden = true;
+    thought.hidden = true;
+    curious = false;
+    linger = 0;
+    if (reduced()) finishTrip();
+    else start();
+    render();
   }
-  function doorstep() {
-    const age = reduced() && doorTime >= 0 ? 1 : t - doorTime;
-    if (age >= 3 || doorTime < 0) {
-      if (door.matches(":hover,:focus-visible") || t % 7 < 1.2) {
-        const shine = round(1 + sin(t * 6));
-        star(418, 183, cream, shine + 1);
+  function finishTrip() {
+    const { events, inward } = trip;
+    inside = inward;
+    pet.hidden = inside;
+    trip = null;
+    events.steps(false);
+    events.done();
+  }
+  function advanceTrip(seconds) {
+    if (!trip) return;
+    const a = trip;
+    a.elapsed += seconds;
+    const clock = a.inward ? a.elapsed : duration - a.elapsed;
+    const walking = clock >= startWalk && clock < shutAt;
+    if (walking !== a.walking) {
+      a.walking = walking;
+      a.events.steps(walking);
+    }
+    if (a.elapsed >= duration) finishTrip();
+  }
+  function doorstep(opening) {
+    if (opening <= 0) {
+      if (inside || door.matches(":hover,:focus-visible") || t % 7 < 1.2) {
+        star(418, 183, cream, round(1 + sin(t * 6)) + 1);
         glow(418, 183, 8, gold, 0.55);
+      }
+      if (inside) {
+        // Someone is peeking through the little window.
+        const peek = t % 4.5 > 4.3 ? 1 : 3;
+        box(408, 166, 9, 13, ink);
+        for (const a of [409, 414]) box(a, 171, 2, peek, cream);
+        box(412, 166, 1, 13, wood);
+        box(408, 175, 9, 1, wood);
+        const y = 151 + round(1.5 * sin(t * 3));
+        for (const [offset, color] of [
+          [1, ink],
+          [0, gold],
+        ]) {
+          box(411 - offset, y - offset, 3 + offset * 2, 6 + offset * 2, color);
+          for (let i = 0; i < 5; i++)
+            box(
+              408 + i - offset,
+              y + 5 + i,
+              9 - 2 * i + offset * 2,
+              1 + offset,
+              color,
+            );
+        }
       }
       return;
     }
-    const phase = min(age, 3 - age);
-    const turn = min(1, phase / 0.35),
-      w = round(15 * cos((turn * Math.PI) / 2));
+    const w = round(15 * cos((opening * Math.PI) / 2));
     box(405, 163, 15, 31, "#381c31");
     box(406, 164, 13, 29, "#65343a");
     box(407, 165, 11, 28, "#ff913b");
     box(408, 170, 9, 23, "#ffce68");
     glow(413, 188, 27, "#ffa637", 0.6);
-    if (w > 0) {
+    if (w) {
       g.drawImage(land.canvas, 405, 163, 15, 31, 405, 163, w, 31);
       box(405 + w, 163, 2, 31, "#4e2726");
       box(404 + w, 183, 2, 2, yellow);
     }
-    if (phase < 0.29) return;
-    const pop = min(1, (phase - 0.29) / 0.25);
+  }
+  function cabinScene() {
+    if (!trip) {
+      doorstep(0);
+      if (!inside) monster(342, 197);
+      return;
+    }
+    const clock = trip.inward ? trip.elapsed : duration - trip.elapsed;
+    const p = clamp01((clock - startWalk) / walkSeconds);
+    const open = min(
+      clamp01((p - 0.53) / 0.22),
+      clamp01((duration - clock) / 0.25),
+    );
+    doorstep(open);
+    if (p >= 1) return;
+    const approach = clamp01(p / 0.76),
+      stairs = clamp01((p - 0.76) / 0.24);
+    const x = 342 + approach * 65 + stairs * 5,
+      feet = 208 - approach * 3 - stairs * 13;
+    const size = 1 - 0.43 * approach - 0.26 * stairs;
+    const stride = sin(10 * Math.PI * p);
     g.save();
-    g.translate(412, round(184 - pop * 10 + sin(age * 6) * 2));
-    g.scale(0.28 + 0.72 * pop, 0.28 + 0.72 * pop);
-    glow(0, -2, 25, "#b7ffea", 0.8);
-    for (const i of [-1, 1]) {
-      line(8 * i, 1, 15 * i, -6, ink, 5);
-      line(8 * i, 1, 15 * i, -6, cream, 3);
+    if (p > 0.925) {
+      // Pass behind the door frame as the feet cross the threshold.
+      const border = round((1 - p) * 200);
+      g.beginPath();
+      g.rect(405 - border, 155, 15 + border * 2, 44);
+      g.clip();
+      g.globalAlpha = clamp01((1 - p) / 0.055);
     }
-    disk(0, -3, 12, 12, ink);
-    disk(0, -3, 10, 10, cream);
-    for (let j = -12; j <= 12; j++) {
-      const h = round(12 + sin(age * 8 + j * 0.67) * 2);
-      box(j, 0, 1, h + 2, ink);
-      if (abs(j) < 11) {
-        box(j, -1, 1, h, "#94decf");
-        box(j, -1, 1, h - 3, cream);
-      }
-    }
-    for (const i of [-1, 1]) {
-      disk(i * 5, -5, 2, 3, ink);
-      dot(i * 5, -6, "white");
-      box(i * 8 - 2, 0, 4, 2, "#ff977f");
-    }
-    disk(0, 2, 3, 4, ink);
-    box(-1, 3, 3, 2, "#ff8067");
+    g.translate(round(x), round(feet - 11 * size - abs(stride) * 1.7 * size));
+    g.scale(trip.inward ? size : -size, size);
+    monster(0, 0, "walking", stride);
     g.restore();
-    if (pop < 0.7) return;
-    const y = round(120 + sin(age * 5) * 2);
-    for (const [p, c] of [
-      [3, ink],
-      [1, "#f29854"],
-      [0, cream],
-    ]) {
-      box(377 - p, y - p, 70 + 2 * p, 24 + 2 * p, c);
-      box(374 - p, y + 3 - p, 76 + 2 * p, 18 + 2 * p, c);
-      for (let j = 0; j < 7; j++)
-        box(406 + j - p, y + 23 + j, 13 - 2 * j + 2 * p, 1 + p, c);
-    }
-    const letters = {
-      B: [30, 17, 17, 30, 17, 17, 30],
-      O: [14, 17, 17, 17, 17, 17, 14],
-      "!": [4, 4, 4, 4, 4, 0, 4],
-    };
-    [..."BOOOO!"].forEach((char, k) => {
-      letters[char].forEach((bits, j) => {
-        for (let a = 0; a < 5; a++)
-          if (bits & (16 >> a))
-            box(
-              378 + k * 12 + a * 2,
-              y + 5 + j * 2 + sin(age * 9 + k),
-              2,
-              2,
-              k === 5 ? "#cd422e" : ink,
-            );
-      });
-    });
-    for (const i of [-1, 1]) star(412 + i * 46, y + 14 + i * 7, gold, 3);
   }
   function pond() {
     for (const [x, y, w, bloom] of [
@@ -754,9 +779,6 @@ function makeGrove(surface, reduced, onGift, getMood) {
     doze = false;
   let sulkStart = -10;
   const ink = "#091c29",
-    jade = "#27977c",
-    mint = "#65dfa6",
-    rim = "#b4fac3",
     cream = "#fff6c3";
   // The popup portrait uses the very same head and paws as the island sprite.
   const portraits = Array.from(
@@ -774,30 +796,52 @@ function makeGrove(surface, reduced, onGift, getMood) {
   // Auxiliary views use a fixed pose so they never inherit half a blink or jump.
   const walker = layer(70, 58);
   const camp = document.querySelector("#back-pet").getContext("2d");
-  function updatePortraits() {
+  let guardMad = false;
+  function drawPortrait(ctx) {
     const saved = g;
-    for (const ctx of portraits) {
-      g = ctx;
-      g.clearRect(0, 0, 74, 51);
-      monster(37, 51, "portrait");
-    }
-    for (const ctx of [walker, camp]) {
-      g = ctx;
-      g.clearRect(0, 0, 70, 58);
-      monster(37, 46, "small");
-    }
+    g = ctx;
+    g.clearRect(0, 0, 74, 51);
+    monster(
+      37,
+      51,
+      ctx.canvas.closest('#truce, #toast[data-speaker="guard"]')
+        ? "guardPortrait"
+        : "portrait",
+    );
     g = saved;
   }
-  function monster(x, y, view = "island") {
-    const portrait = view === "portrait",
+  function updatePortraits() {
+    const saved = g;
+    portraits.forEach(drawPortrait);
+    g = camp;
+    g.clearRect(0, 0, 70, 58);
+    monster(37, 46, "small");
+    g = saved;
+  }
+  function drawGuard(mad) {
+    guardMad = mad;
+    const saved = g;
+    g = walker;
+    walker.clearRect(0, 0, 70, 58);
+    monster(37, 46, "runner");
+    g = saved;
+    drawPortrait(document.querySelector("#truce .keeper").getContext("2d"));
+  }
+  function monster(x, y, view = "island", stride = 0) {
+    const portrait = view === "portrait" || view === "guardPortrait",
+      walking = view === "walking",
       livePet = view === "island",
       animated = livePet && !reduced();
+    const guard = view === "runner" || view === "guardPortrait";
+    const shade = guard ? "#bc5644" : "#27977c",
+      coat = guard ? "#ff9865" : "#65dfa6",
+      rim = guard ? "#ffdb9d" : "#b4fac3";
     const asleep = livePet && doze,
-      mad = getMood() === "angry" && !asleep,
-      fed = getMood() === "happy" && !asleep,
+      mad = guard ? guardMad : getMood() === "angry" && !asleep,
+      fed = !guard && getMood() === "happy" && !asleep,
       age = t - joy;
     // Draw the brows together first, then let the ears and paws settle.
-    const sulkAge = animated ? t - sulkStart : 1;
+    const sulkAge = animated || walking ? t - sulkStart : 1;
     const pout = mad ? 1 - Math.pow(1 - min(1, sulkAge / 0.42), 3) : 0;
     const happy = animated && fed && age < 2.6;
     // Crouch, push off, follow a single parabola, then absorb the landing.
@@ -829,8 +873,8 @@ function makeGrove(surface, reduced, onGift, getMood) {
             b = 2 - progress * progress * (14 - tail);
           if (outline) disk(a, b, 4, 4, ink);
           else {
-            disk(a, b, 3, 2, jade);
-            box(a, b - 2, 1, 2, mint);
+            disk(a, b, 3, 2, shade);
+            box(a, b - 2, 1, 2, coat);
           }
         }
       disk(-31, -13 + tail, 5, 5, ink);
@@ -838,17 +882,20 @@ function makeGrove(surface, reduced, onGift, getMood) {
       disk(-30, -14 + tail, 3, 3, gold);
       box(-31, -16 + tail, 2, 2, cream);
       disk(0, -4, 18, 14, ink);
-      disk(0, -4, 16, 12, jade);
-      disk(0, -4, 14, 11, mint);
+      disk(0, -4, 16, 12, shade);
+      disk(0, -4, 14, 11, coat);
       disk(0, -1, 11, 9, "#ffc578");
       disk(0, 0, 10, 8, "#ffeab8");
       box(-4, 4, 9, 1, "#ffcd84");
       for (const i of sides) {
-        const foot = i * 11;
+        const foot = i * 11 + round(i * stride * 4);
+        g.save();
+        g.translate(0, -round(max(0, stride * i) * 4));
         disk(foot, 6, 7, 5, ink);
-        disk(foot, 6, 5, 3, jade);
-        disk(foot, 5, 5, 2, mint);
+        disk(foot, 6, 5, 3, shade);
+        disk(foot, 5, 5, 2, coat);
         for (let j = -1; j <= 1; j++) box(foot + j * 3 - 1, 5, 2, 1, rim);
+        g.restore();
       }
     }
     for (const i of sides) {
@@ -884,8 +931,8 @@ function makeGrove(surface, reduced, onGift, getMood) {
         const a = i * (27 - k),
           b =
             v - 4 + round(k * 0.24 + (mad ? 4 * pout : twitch) * (1 - k / 10));
-        box(a, b, 1, k + 2, jade);
-        box(a, b, 1, 2, mint);
+        box(a, b, 1, k + 2, shade);
+        box(a, b, 1, 2, coat);
         if (k >= 3) box(a, b + 2, 1, k - 1, "#ffaf89");
       }
     }
@@ -898,16 +945,16 @@ function makeGrove(surface, reduced, onGift, getMood) {
       box(-width(j) - 2, v + j - 2, 2 * width(j) + 5, 5, ink);
     for (let j = -14; j <= 14; j++) {
       const w = width(j);
-      box(-w, v + j, 2 * w + 1, 1, j > 11 ? jade : j < -11 ? rim : mint);
+      box(-w, v + j, 2 * w + 1, 1, j > 11 ? shade : j < -11 ? rim : coat);
       if (j >= -11 && j <= 11) {
-        box(-w, v + j, 2 + max(0, j - 8), 1, "#3fbf91");
+        box(-w, v + j, 2 + max(0, j - 8), 1, guard ? "#eb7255" : "#3fbf91");
         dot(w, v + j, rim);
       }
     }
-    box(-11, v - 10, 6, 2, "#dcffce");
+    box(-11, v - 10, 6, 2, guard ? "#fff6c3" : "#dcffce");
     box(-14, v - 8, 3, 2, rim);
-    box(10, v - 9, 3, 2, "#46c493");
-    box(14, v - 7, 2, 2, "#46c493");
+    box(10, v - 9, 3, 2, guard ? "#df6349" : "#46c493");
+    box(14, v - 7, 2, 2, guard ? "#df6349" : "#46c493");
     for (const i of sides) {
       const a = i * 9,
         b = v;
@@ -916,7 +963,7 @@ function makeGrove(surface, reduced, onGift, getMood) {
         b + 5,
         4 + round(pout),
         2 + round(pout),
-        mad ? "#ff907c" : "#ff9c89",
+        guard ? "#ed5e53" : mad ? "#ff907c" : "#ff9c89",
       );
       if (mad) {
         // A shallow brow leaves the eye highlights visible.
@@ -966,13 +1013,13 @@ function makeGrove(surface, reduced, onGift, getMood) {
     }
     if (portrait) g.clearRect(-37, -5, 74, 7);
     for (const i of sides) {
-      const a = i * (14 - round(6 * pout)),
+      const a = i * (14 - round(6 * pout)) - round(i * stride * 3),
         b = portrait
           ? -5
           : -3 + breath + press - round(hop * 0.45) - round(2 * pout);
       disk(a, b, 5, 4, ink);
-      disk(a, b, 4, 3, jade);
-      disk(a, b - 1, 4, 2, mint);
+      disk(a, b, 4, 3, shade);
+      disk(a, b - 1, 4, 2, coat);
       box(a - 2, b - 2, 3, 1, rim);
       dot(a + 2, b - 2, rim);
     }
@@ -980,8 +1027,14 @@ function makeGrove(surface, reduced, onGift, getMood) {
       g.restore();
       return;
     }
+    const thinking =
+      !mad &&
+      !asleep &&
+      !happy &&
+      (curious || t < linger || reduced() || t % 14 < 5);
+    if (thought.hidden === thinking) thought.hidden = !thinking;
     if (happy) heartPixel(0, -55, 2);
-    else if (!mad && !asleep && (curious || (t % 16 > 11 && t % 16 < 14))) {
+    else if (thinking) {
       const b = -63 + breath;
       disk(-7, b + 15, 2, 2, yellow);
       disk(-12, b + 11, 3, 3, yellow);
@@ -1149,8 +1202,7 @@ function makeGrove(surface, reduced, onGift, getMood) {
         glow(x, y, 10 + round(sin(t * 3 + x) * 2), "#ff901a", 0.62);
       glow(401, 171, 60, "#ff911c", 0.22 + 0.04 * sin(t * 4));
     }
-    doorstep();
-    monster(342, 197);
+    cabinScene();
     g.restore();
     g.save();
     g.translate(round(shift), round(bob + pitch));
@@ -1258,27 +1310,37 @@ function makeGrove(surface, reduced, onGift, getMood) {
       g.restore();
     }
   }
-  surface.parentNode.querySelector("#creature").onpointerenter = (e) => {
-    curious = e.pointerType === "mouse";
-  };
-  surface.parentNode.querySelector("#creature").onpointerleave = () => {
-    curious = false;
-  };
+  for (const target of [pet, thought]) {
+    target.onpointerenter = (e) => {
+      if (e.pointerType === "mouse") curious = true;
+    };
+    target.onpointerleave = () => {
+      curious = false;
+      linger = t + 0.38;
+    };
+    target.onfocus = () => {
+      curious = true;
+    };
+    target.onblur = () => {
+      curious = false;
+    };
+  }
   function start() {
-    if (live && !document.hidden && !reduced() && !frame)
+    if ((live || trip) && !document.hidden && !reduced() && !frame)
       frame = requestAnimationFrame(loop);
   }
   function loop(now) {
     frame = 0;
-    if (reduced() || !live || document.hidden) return;
+    if (reduced() || (!live && !trip) || document.hidden) return;
     if (now - last >= 1000 / 32) {
-      render(min(0.06, (now - last) / 1000));
+      const delta = (now - last) / 1000;
+      if (trip) advanceTrip(min(0.1, delta));
+      if (live || trip) render(min(0.06, delta));
       last = now;
     }
     start();
   }
   function effect(key, x = 0, y = 0) {
-    if (key === "knock") knock();
     if (key === "angry" || key === "mood") {
       sulkStart = key === "angry" ? t : -10;
       joy = -10;
@@ -1354,12 +1416,28 @@ function makeGrove(surface, reduced, onGift, getMood) {
     live = e.isIntersecting;
     start();
   }).observe(surface);
-  document.addEventListener("visibilitychange", start);
+  document.addEventListener("visibilitychange", () => {
+    last = performance.now();
+    if (trip?.walking)
+      trip.events.steps(
+        !document.hidden,
+        trip.elapsed - (trip.inward ? startWalk : duration - shutAt),
+      );
+    start();
+  });
   document.addEventListener("motionchange", () => {
+    if (reduced() && trip) finishTrip();
     render();
     start();
   });
   start();
+  effect.travel = travel;
   effect.walker = walker.canvas;
+  effect.guard = drawGuard;
+  effect.speaker = (toast, speaker) => {
+    toast.dataset.speaker = speaker;
+    drawPortrait(toast.querySelector(".keeper").getContext("2d"));
+  };
+  drawGuard(false);
   return effect;
 }

@@ -23,6 +23,7 @@
     <script defer src="puzzle.js"></script>
     <script defer src="module.js"></script>
     <script defer src="grove.js"></script>
+    <script defer src="story.js"></script>
     <script defer src="site.js"></script>
   </head>
   <body>
@@ -96,6 +97,11 @@
               <button id="lights" aria-label="Switch the cabin lights"></button>
               <button id="door" aria-label="Knock on the cabin door"></button>
               <button id="creature" aria-label="Say hi to the monster"></button>
+              <button
+                id="thought"
+                aria-label="Open the cookie in the thought bubble"
+                hidden
+              ></button>
               <button id="falls" aria-label="Make it rain"></button>
             </div>
           </div>
@@ -526,11 +532,37 @@
       </button>
       <canvas id="biscuit" width="90" height="76" aria-hidden="true"></canvas>
       <h3 id="gift-title">Here’s a cookie.</h3>
-      <p id="fortune" aria-live="polite">I baked two. You get the big one.</p>
+      <p id="fortune" aria-live="polite">Save me a bite?</p>
       <div class="actions">
         <button class="primary" id="eat">Take a bite</button
         ><button class="quiet" id="feed">Share it</button>
       </div>
+    </dialog>
+    <dialog
+      id="talk"
+      class="story"
+      aria-labelledby="talk-title"
+      aria-describedby="speech"
+    >
+      <button class="close" aria-label="Leave the doorstep">×</button>
+      <div class="story-copy" aria-live="polite" aria-atomic="true">
+        <h3 id="talk-title">Behind the door</h3>
+        <p id="promises" hidden></p>
+        <p id="speech"></p>
+      </div>
+      <button class="primary" id="reply"></button>
+    </dialog>
+    <dialog id="truce" class="story" aria-labelledby="protest">
+      <button class="close" aria-label="Step away">×</button>
+      <canvas
+        id="barrage"
+        width="180"
+        height="80"
+        aria-label="The trail monster fires a rapid burst of pixel stars."
+        role="img"
+      ></canvas>
+      <h3 id="protest"></h3>
+      <button class="primary" id="apologize">I’m sorry.</button>
     </dialog>
     <dialog id="core" aria-label="Compute module">
       <button class="close" aria-label="Close">×</button>
