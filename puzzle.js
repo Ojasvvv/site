@@ -149,6 +149,31 @@ function renderStudy(focusSquare) {
       .querySelector('[data-square="' + focusSquare + '"]:enabled')
       ?.focus({ preventScroll: true });
 }
+function movePiece(from, to) {
+  if (document.documentElement.classList.contains("still")) return;
+  const cell = (square) =>
+    chessBoard.querySelector('[data-square="' + square + '"]');
+  const end = cell(to),
+    start = cell(from).getBoundingClientRect(),
+    finish = end.getBoundingClientRect();
+  end.style.zIndex = 1;
+  end
+    .querySelector("span")
+    .animate(
+      [
+        {
+          transform:
+            "translate(" +
+            (start.left - finish.left) +
+            "px," +
+            (start.top - finish.top) +
+            "px)",
+        },
+        { transform: "translate(0,0)" },
+      ],
+      { duration: 280, easing: "cubic-bezier(.23,1,.32,1)" },
+    );
+}
 function playSquare(square) {
   if (phase !== 0 && phase !== 2) return;
   const position = studyPositions[phase];
@@ -179,21 +204,25 @@ function playSquare(square) {
     notation.textContent = "1. Qg8+";
     chessStatus.textContent = "Check. Black has one legal reply.";
     renderStudy();
+    movePiece("d5", "g8");
     replyTimer = setTimeout(
       () => {
         phase = 2;
         notation.textContent = "1. Qg8+ Rxg8";
         chessStatus.textContent = "Black takes the queen. Find the mate.";
         renderStudy("h6");
+        movePiece("f8", "g8");
       },
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650,
+      document.documentElement.classList.contains("still") ? 0 : 650,
     );
   } else {
     phase = 3;
+    document.dispatchEvent(new Event("checkmate"));
     notation.textContent = "1. Qg8+ Rxg8  2. Nf7#";
     chessStatus.textContent =
       "Smothered mate. Black’s own rook and pawns box in the king, and a knight’s check cannot be blocked.";
     renderStudy();
+    movePiece("h6", "f7");
     document.querySelector("#reset").focus({ preventScroll: true });
   }
 }

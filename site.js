@@ -1,755 +1,997 @@
-// All artwork is drawn locally. The same projection drives the exploded and seated views.
-const canvas = document.querySelector("#sculpture");
-const ctx = canvas.getContext("2d");
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const assemble = document.querySelector("#assemble");
-let visible = true;
-let angle = -0.68;
-let expansion = 1;
-let target = 1;
-let pointer = null;
-let lastFrame = 0;
-let frame = 0;
-let width, height, scale;
-let tilt = (28 * Math.PI) / 180;
-let depthFactor = 0.47;
-let heightFactor = 0.88;
+(() => {
+  const $ = (s) => document.querySelector(s),
+    all = (s) => [...document.querySelectorAll(s)];
+  const read = (key, fallback) => {
+    try {
+      return JSON.parse(localStorage.getItem("ok-" + key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  function save(key, value) {
+    try {
+      localStorage.setItem("ok-" + key, JSON.stringify(value));
+    } catch {}
+  }
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let paused = read("paused", false);
+  const reduced = () => motion.matches || paused;
+  const root = document.documentElement,
+    hero = $(".hero"),
+    header = $(".mast"),
+    menu = $("#menu");
+  let toastTimer;
+  function notify(text) {
+    const toast = $("#toast");
+    toast.querySelector("span").textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2900);
+  }
+  function open(id) {
+    const box = document.getElementById(id);
+    box.showModal();
+    box.querySelector(".panel").scrollTop = 0;
+  }
+  for (const btn of all("[data-open]"))
+    btn.onclick = () => open(btn.dataset.open);
+  for (const d of all("dialog")) {
+    // Keep the horns outside the scrollable panel on short screens.
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    panel.append(...d.childNodes);
+    d.append(panel);
+    const close = panel.querySelector(".close");
+    if (close) d.prepend(close);
 
-function fit(surface) {
-  const rect = surface.getBoundingClientRect();
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  surface.width = Math.max(1, Math.round(rect.width * dpr));
-  surface.height = Math.max(1, Math.round(rect.height * dpr));
-  surface.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
-  return rect;
-}
-function project(x, z, y) {
-  const depth = x * Math.sin(angle) + z * Math.cos(angle);
-  return [
-    width / 2 + scale * (x * Math.cos(angle) - z * Math.sin(angle)),
-    height * 0.526 + scale * (depth * depthFactor - y * heightFactor),
-  ];
-}
-function polygon(points, fill, stroke) {
-  ctx.beginPath();
-  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = 0.65;
-    ctx.stroke();
+    d.querySelector(".close")?.addEventListener("click", () => d.close());
+    d.addEventListener("click", (e) => {
+      const b = d.getBoundingClientRect();
+      if (
+        e.target === d &&
+        (e.clientX < b.left ||
+          e.clientX > b.right ||
+          e.clientY < b.top ||
+          e.clientY > b.bottom)
+      )
+        d.close();
+    });
   }
-}
-function onTop(x, z, y, draw) {
-  const p = project(x, z, y),
-    a = project(x + 1, z, y),
-    b = project(x, z + 1, y);
-  ctx.save();
-  ctx.transform(a[0] - p[0], a[1] - p[1], b[0] - p[0], b[1] - p[1], p[0], p[1]);
-  draw();
-  ctx.restore();
-}
-function plate(x, z, y, w, d, h, colors, paint) {
-  const corners = [
-    [x - w / 2, z - d / 2],
-    [x + w / 2, z - d / 2],
-    [x + w / 2, z + d / 2],
-    [x - w / 2, z + d / 2],
-  ];
-  const top = corners.map(([a, b]) => project(a, b, y));
-  const base = corners.map(([a, b]) => project(a, b, y - h));
-  const sides = [0, 1, 2, 3].sort(
-    (a, b) => top[a][1] + top[(a + 1) % 4][1] - top[b][1] - top[(b + 1) % 4][1],
+  const setMenu = (value) => menu.setAttribute("aria-expanded", String(value));
+  menu.onclick = () => setMenu(menu.getAttribute("aria-expanded") !== "true");
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target)) setMenu(false);
+  });
+  document.addEventListener("focusin", (e) => {
+    if (!header.contains(e.target)) setMenu(false);
+  });
+  matchMedia("(max-width:900px)").onchange = () => setMenu(false);
+  $("#copy").onclick = async () => {
+    const mail = $(".mail a");
+    try {
+      await navigator.clipboard.writeText(mail.textContent);
+      notify("Email address copied");
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(mail);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      notify("Address selected. Copy to save it.");
+    }
+  };
+  // Drive the depth of the landscape and project prints from actual scrolling.
+  const land = $("#parallax"),
+    copy = $(".hero-copy"),
+    prints = all(".art"),
+    pictures = all(".art img");
+  let oldY = 0,
+    requested = false;
+  function paint() {
+    requested = false;
+    const y = scrollY,
+      h = hero.offsetHeight,
+      range = innerHeight,
+      rects = prints.map((p) => p.getBoundingClientRect());
+    header.classList.toggle("solid", y > 45);
+    if (Math.abs(y - oldY) > 4 || y < 80) {
+      header.classList.toggle("away", y > 120 && y > oldY);
+      oldY = y;
+    }
+    if (y <= h + 100) {
+      land.style.transform = reduced() ? "" : "translateY(" + y * 0.21 + "px)";
+      copy.style.translate = reduced() ? "" : "0 " + y * 0.12 + "px";
+      copy.style.opacity = reduced() ? 1 : Math.max(0, 1 - (y / h) * 1.9);
+    }
+    rects.forEach((r, i) => {
+      if (r.top > range || r.bottom < 0) return;
+      const progress = (range - r.top) / (range + r.height);
+      pictures[i].style.transform = reduced()
+        ? ""
+        : "scale(" + (1 + Math.max(0, 0.48 - progress) * 0.32) + ")";
+    });
+  }
+  function request() {
+    if (!requested) {
+      requested = true;
+      requestAnimationFrame(paint);
+    }
+  }
+  addEventListener("scroll", request, { passive: true });
+  addEventListener("resize", request);
+  const ease = "cubic-bezier(.23,1,.32,1)";
+  const introObserver = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        introObserver.unobserve(target);
+        if (reduced()) continue;
+        if (target.matches("h2")) {
+          target.animate(
+            [
+              { clipPath: "inset(0 0 100% 0)", transform: "translateY(22%)" },
+              { clipPath: "inset(0 0 0 0)", transform: "translateY(0)" },
+            ],
+            { duration: 780, easing: ease },
+          );
+        } else {
+          target
+            .querySelector("img")
+            .animate(
+              [
+                { clipPath: "polygon(0 0,0 0,0 100%,0 100%)" },
+                { clipPath: "polygon(0 0,115% 0,100% 100%,0 100%)" },
+              ],
+              { duration: 690, easing: ease },
+            );
+        }
+      }
+    },
+    { threshold: 0.09 },
   );
-  for (const i of sides) {
-    const j = (i + 1) % 4;
-    polygon([base[i], base[j], top[j], top[i]], colors[1 + (i % 2)]);
+
+  all(".art,main h2,footer h2").forEach((el) => introObserver.observe(el));
+  for (const art of prints) {
+    art.onpointermove = (e) => {
+      if (reduced() || e.pointerType !== "mouse") return;
+      const b = art.getBoundingClientRect(),
+        x = (e.clientX - b.left) / b.width - 0.5,
+        y = (e.clientY - b.top) / b.height - 0.5;
+      art.style.transform =
+        "perspective(1000px) rotateX(" +
+        -y * 8 +
+        "deg) rotateY(" +
+        x * 9 +
+        "deg) scale(1.02)";
+    };
+    art.onpointerleave = () => (art.style.transform = "");
   }
-  polygon(top, colors[0], colors[3]);
-  if (paint) onTop(x, z, y, paint);
-}
-function circuitry() {
-  ctx.lineWidth = 0.72;
-  for (let side = 0; side < 4; side++) {
-    ctx.save();
-    ctx.rotate((side * Math.PI) / 2);
-    for (let i = 0; i < 29; i++) {
-      const x = -51 + i * 3.55,
-        bend = 37 + (i % 6) * 3;
-      ctx.strokeStyle = ["#aa7e95", "#d89773", "#886785", "#d6a48e"][i % 4];
-      ctx.beginPath();
-      ctx.moveTo(x * 0.58, 22);
-      ctx.lineTo(x * 0.58, bend - 9);
-      ctx.lineTo(x, bend);
-      ctx.lineTo(x, 58);
-      ctx.stroke();
-      ctx.fillStyle = "#ffcb9a";
-      ctx.fillRect(x - 1.05, 57, 2.1, 4);
-    }
-    ctx.restore();
+  // Passing the pointer over the name sends a short wave through the letters.
+  for (const row of all("h1>span")) {
+    const words = row.firstChild;
+    const glyphs = [...words.textContent.trim()].map((letter, i) => {
+      const glyph = document.createElement("span");
+      glyph.className = "glyph";
+      glyph.textContent = letter;
+      return glyph;
+    });
+    words.replaceWith(...glyphs);
+    let until = 0;
+    row.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse" || reduced() || performance.now() < until)
+        return;
+      until = performance.now() + 900;
+      glyphs.forEach((ch, i) =>
+        ch.animate(
+          [
+            { transform: "translateY(0)" },
+            { transform: "translateY(-.075em)" },
+            { transform: "translateY(0)" },
+          ],
+          { duration: 440, delay: i * 43, easing: "ease-in-out" },
+        ),
+      );
+    });
   }
-  for (const x of [-55, 55])
-    for (const z of [-55, 55]) {
-      ctx.fillStyle = "#b0a0ac";
-      ctx.beginPath();
-      ctx.arc(x, z, 2.8, 0, 7);
-      ctx.fill();
-      ctx.fillStyle = "#201b28";
-      ctx.fillRect(x - 1, z - 1, 2, 2);
+  const effect = makeGrove($("#grove"), reduced, gift);
+  function motionChange() {
+    root.classList.toggle("still", reduced());
+    const control = $("#motion");
+    control.title = motion.matches
+      ? "Motion reduced by system"
+      : paused
+        ? "Resume motion"
+        : "Pause motion";
+    control.disabled = motion.matches;
+    control.setAttribute("aria-label", control.title);
+    control
+      .querySelector("path")
+      .setAttribute("d", reduced() ? "M7 5v14l11-7z" : "M8 5v14m8-14v14");
+    document.dispatchEvent(new Event("motionchange"));
+    paint();
+  }
+  motion.onchange = motionChange;
+  $("#motion").onclick = () => {
+    paused = !paused;
+    save("paused", paused);
+    motionChange();
+  };
+  motionChange();
+  for (const art of prints) {
+    art.onclick = () => {
+      const source = art.querySelector("img"),
+        img = $("#shot img");
+      img.src = source.src;
+      img.alt = source.alt;
+      open("shot");
+    };
+  }
+  $("#shot img").onclick = () => $("#shot").close();
+  // The same grid underneath the scenery also drives the gifts and crumbs.
+  function pixel(c, x, y, w, h, color) {
+    c.fillStyle = color;
+    c.fillRect(Math.round(x), Math.round(y), w, h);
+  }
+  function coin(c, x, y, r, color) {
+    for (let j = -r; j <= r; j++) {
+      const half = Math.round(Math.sqrt(r * r - j * j));
+      pixel(c, x - half, y + j, half * 2 + 1, 1, color);
     }
-}
-function render() {
-  ctx.clearRect(0, 0, width, height);
-  const board = -25 - 20 * expansion,
-    wafer = -12 + 6 * expansion,
-    lid = 2 + 53 * expansion;
-  onTop(0, 0, board - 11, () => {
-    ctx.strokeStyle = "#c2a8d838";
-    ctx.lineWidth = 0.55;
-    for (let i = -90; i <= 90; i += 10) {
-      ctx.beginPath();
-      ctx.moveTo(i, -90);
-      ctx.lineTo(i, 90);
-      ctx.moveTo(-90, i);
-      ctx.lineTo(90, i);
-      ctx.stroke();
+  }
+  function drawCookie(ctx, bites = 0) {
+    ctx.clearRect(0, 0, 90, 76);
+    coin(ctx, 45, 39, 29, "#301f21");
+    coin(ctx, 45, 38, 27, "#bb602b");
+    coin(ctx, 45, 35, 26, "#faad4c");
+    coin(ctx, 45, 34, 24, "#ffce6b");
+    for (const [x, y] of [
+      [29, 26],
+      [41, 17],
+      [51, 23],
+      [61, 32],
+      [47, 40],
+      [29, 45],
+      [40, 52],
+      [61, 47],
+      [36, 32],
+    ]) {
+      coin(ctx, x, y, 3, "#9d4d2c");
+      pixel(ctx, x - 3, y - 2, 5, 4, "#532b26");
+      pixel(ctx, x - 2, y - 2, 2, 1, "#ac6536");
+    }
+    for (let j = 0; j < 51; j++) {
+      const x = 45 + Math.sin(j * 3) * j * 0.45,
+        y = 35 + Math.cos(j * 3) * j * 0.45;
+      pixel(ctx, x, y, 2, 1, j % 2 ? "#ffed9b" : "#e09148");
+    }
+    const mask = [
+      [60, 14, 12],
+      [70, 30, 10],
+      [40, 13, 13],
+      [62, 45, 14],
+      [29, 30, 14],
+      [47, 43, 14],
+      [27, 55, 14],
+      [47, 65, 12],
+      [18, 37, 10],
+      [50, 27, 12],
+    ];
+    ctx.globalCompositeOperation = "destination-out";
+    for (const [x, y, r] of mask.slice(0, [0, 2, 4, 6, 10][bites]))
+      coin(ctx, x, y, r, "black");
+    ctx.globalCompositeOperation = "source-over";
+    if (bites === 4) {
+      ctx.clearRect(0, 0, 90, 76);
+      for (let i = 0; i < 7; i++)
+        pixel(ctx, 22 + i * 6, 49 + Math.sin(i * 6.7) * 7, 3, 3, "#cc813e");
+      for (let j = 0; j < 6; j++)
+        for (let i = 0; i < 7; i++)
+          if (
+            ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"][
+              j
+            ][i] === "1"
+          )
+            pixel(ctx, 31 + i * 4, 16 + j * 4, 4, 4, "#ff9877");
+    }
+  }
+  function animate(el, frames, ms) {
+    if (!reduced()) el.animate(frames, { duration: ms, easing: ease });
+  }
+  function burst(el, char = "✦") {
+    if (reduced()) return;
+    const b = el.getBoundingClientRect();
+    for (let j = 0; j < 18; j++) {
+      const piece = document.createElement("b");
+      piece.textContent = char;
+      piece.className = "spark";
+      piece.style.left = b.left + b.width / 2 + "px";
+      piece.style.top = b.top + b.height / 2 + "px";
+      piece.style.color = ["#ffba59", "#a5ffc2", "#fa8a66"][j % 3];
+      document.body.append(piece);
+      const x = Math.sin(j * 2.4) * (40 + Math.random() * 105),
+        y = Math.cos(j * 2.4) * 100;
+      piece.animate(
+        [
+          { transform: "translate(0,0)" },
+          { transform: "translate(" + x + "px," + (y - 65) + "px)" },
+          {
+            transform: "translate(" + x * 1.4 + "px," + (y + 36) + "px)",
+            opacity: 0,
+          },
+        ],
+        {
+          duration: 800 + Math.random() * 450,
+          easing: "cubic-bezier(.23,1,.32,1)",
+        },
+      ).onfinish = () => piece.remove();
+    }
+  }
+  // Short filtered noise transients for the initial snap and the softer chew.
+  // No recording, music loop, or AudioContext until the first bite.
+  let audio,
+    sounds = read("crunch", true);
+  const soundButton = $("#crunch");
+  function updateSoundButton() {
+    soundButton.setAttribute("aria-pressed", String(sounds));
+    soundButton.title = sounds ? "Mute cookie sounds" : "Enable cookie sounds";
+  }
+  soundButton.onclick = () => {
+    sounds = !sounds;
+    save("crunch", sounds);
+    updateSoundButton();
+  };
+  updateSoundButton();
+  function chomp(delay = 0) {
+    if (!sounds || !window.AudioContext) return;
+    try {
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+      const start = audio.currentTime + delay,
+        rate = audio.sampleRate;
+      const buffer = audio.createBuffer(1, Math.ceil(rate * 0.52), rate);
+      const samples = buffer.getChannelData(0);
+      for (const [time, level, frequency] of [
+        [0, 0.8, 5100],
+        [0.027, 0.56, 3100],
+        [0.076, 0.4, 2200],
+        [0.22, 0.4, 1200],
+        [0.31, 0.25, 820],
+      ]) {
+        const hz = frequency * (0.85 + Math.random() * 0.3);
+        let low = 0;
+        for (let j = 0; j < rate * 0.16; j++) {
+          const age = j / rate;
+          low +=
+            (Math.random() * 2 - 1 - low) * (1 - Math.exp((-6.28 * hz) / rate));
+          samples[Math.floor(rate * time) + j] +=
+            low *
+            level *
+            Math.exp(-age * 29) *
+            (0.65 + 0.35 * Math.cos(age * 700));
+        }
+      }
+      const bite = audio.createBufferSource();
+      bite.buffer = buffer;
+      bite.connect(audio.destination);
+      bite.start(start);
+    } catch {
+      /* Keep the snack playable in browsers without Web Audio. */
+    }
+  }
+  let bites = 0,
+    shared = false,
+    angry = false,
+    delivering = false;
+  function sulk() {
+    angry = true;
+    if (!lights) {
+      lights = true;
+      effect("lights");
+    }
+    effect("angry");
+  }
+  $("#snack").onclose = () => {
+    if (!shared) {
+      sulk();
+      notify(bites === 4 ? "You ate my share!" : "Hey! Where’s my cookie?");
+    }
+  };
+
+  const cookie = $("#biscuit"),
+    bite = $("#eat"),
+    feed = $("#feed");
+  function snack() {
+    if ($("dialog[open]") || delivering) return;
+    shared = false;
+    bites = 0;
+    drawCookie(cookie.getContext("2d"));
+    $("#gift-title").textContent = "Here’s a cookie.";
+    $("#fortune").textContent = "I baked two. You get the big one.";
+    if (angry) $("#fortune").textContent = "You owe me a bite!";
+    bite.textContent = "Take a bite";
+    feed.hidden = false;
+    open("snack");
+  }
+  $("#creature").onclick = snack;
+  cookie.onclick = () => bite.click();
+  bite.onclick = () => {
+    if (bites === 4) {
+      $("#snack").close();
+      return;
+    }
+    chomp();
+    bites++;
+    drawCookie(cookie.getContext("2d"), bites);
+    animate(
+      cookie,
+      [
+        { transform: "rotate(-13deg) scale(.85)" },
+        { transform: "rotate(4deg)" },
+        { transform: "rotate(0deg)" },
+      ],
+      300,
+    );
+    $("#fortune").textContent = [
+      "",
+      "Still warm in the middle.",
+      "Half for the little guy?",
+      "One more bite…",
+      "Just crumbs?! I wanted a bite!",
+    ][bites];
+    if (bites === 4) {
+      $("#gift-title").textContent = "All yours!";
+      feed.hidden = true;
+      bite.textContent = "Thanks!";
+      sulk();
+    }
+  };
+  feed.onclick = () => {
+    shared = true;
+    delivering = true;
+    chomp(reduced() ? 0 : 0.75);
+    $("#snack").close();
+    const target = $("#creature");
+    if (target.getBoundingClientRect().bottom < 0)
+      target.scrollIntoView({ block: "center", behavior: "instant" });
+    const reward = () => {
+      if (!lights) {
+        lights = true;
+        effect("lights");
+      }
+      delivering = angry = false;
+      effect("cookie");
+      burst(target, "♥");
+      notify("You made a friend.");
+    };
+    if (reduced()) {
+      reward();
+      return;
+    }
+    const dest = target.getBoundingClientRect(),
+      flight = document.createElement("canvas");
+    flight.width = 90;
+    flight.height = 76;
+    flight.getContext("2d").drawImage(cookie, 0, 0);
+    flight.className = "delivery";
+    document.body.append(flight);
+    const x = dest.left + dest.width * 0.5 - innerWidth * 0.5,
+      y = dest.top + dest.height * 0.43 - innerHeight * 0.5;
+    flight.animate(
+      [
+        { transform: "translate(-50%,-50%)" },
+        {
+          transform:
+            "translate(" +
+            (x * 0.53 - 62) +
+            "px," +
+            (y * 0.45 - 146) +
+            "px) rotate(180deg) scale(.77)",
+        },
+        {
+          transform:
+            "translate(" +
+            (x - 62) +
+            "px," +
+            (y - 52) +
+            "px) rotate(360deg) scale(.26)",
+        },
+      ],
+      { duration: 750, easing: "cubic-bezier(.32,0,.32,1)" },
+    ).onfinish = () => {
+      flight.remove();
+      reward();
+    };
+  };
+  let lights = true,
+    wet = false,
+    splashes = 0,
+    skyClicks = 0,
+    marks = 0;
+  function rainToggle() {
+    effect("rain");
+    gift("rain");
+  }
+  function gift(key) {
+    if (key === "rain") {
+      wet = !wet;
+      $("#weather").setAttribute("aria-pressed", wet);
+    } else if (key === "splash" && ++splashes % 3 === 0) {
+      const fish = document.createElement("span");
+      fish.className = "fish";
+      fish.textContent = "><(((°>";
+      document.body.append(fish);
+      const b = $("#falls").getBoundingClientRect();
+      fish.style.left = b.left - 68 + "px";
+      fish.style.top = b.bottom + "px";
+      if (!reduced())
+        fish.animate(
+          [
+            { transform: "translate(0,0) rotate(-45deg)" },
+            { transform: "translate(50px,-80px)" },
+            { transform: "translate(100px,0) rotate(45deg)" },
+          ],
+          { duration: 990, easing: "ease-in-out" },
+        );
+      setTimeout(() => fish.remove(), 1000);
+      notify("A tiny trout says hi.");
+    } else if (key === "star" && ++skyClicks % 5 === 0) arcade();
+  }
+  $("#weather").onclick = $("#falls").onclick = rainToggle;
+  $("#moon").onclick = () => {
+    effect("moon");
+    burst($("#moon"));
+  };
+  $("#door").onclick = () => effect("knock");
+  $("#lights").onclick = () => {
+    lights = !lights;
+    effect("lights");
+    notify(lights ? "Rise and shine!" : "Shhh. Tiny monster sleeping.");
+  };
+  $("#chimney").onclick = () => {
+    effect("chimney");
+    notify("Sending a little love up the chimney.");
+  };
+  $("#period").onclick = () => {
+    effect("star", 350, 76);
+    notify(
+      [
+        "A spare wish, just for you.",
+        "Your next bug will be a missing comma.",
+        "Good luck saved for a rainy day.",
+      ][marks++ % 3],
+    );
+  };
+  let hits = 0,
+    timer;
+  $(".brand").addEventListener("click", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => (hits = 0), 950);
+    if (++hits === 3) {
+      hits = 0;
+      open("core");
     }
   });
-  plate(
-    0,
-    0,
-    board,
-    134,
-    134,
-    5,
-    ["#514454", "#322b3e", "#766379", "#a18a9e"],
-    circuitry,
-  );
-  // Package contacts and memory banks share the board's projection.
-  const banks = [];
-  for (let side of [-1, 1])
-    for (let n = -2; n <= 2; n++)
-      banks.push([side * 48, n * 13], [n * 13, side * 48]);
-  banks.sort((a, b) => project(...a, 0)[1] - project(...b, 0)[1]);
-  for (const [x, z] of banks)
-    plate(x, z, board + 3, 7, 7, 3, ["#a694a8", "#4b3e51", "#6b576c"]);
-  if (expansion > 0.03) {
-    ctx.setLineDash([2.5, 4]);
-    ctx.strokeStyle = "#e2b9a080";
-    ctx.lineWidth = 0.8;
-    for (const x of [-38, 38])
-      for (const z of [-38, 38]) {
-        ctx.beginPath();
-        ctx.moveTo(...project(x, z, board + 2));
-        ctx.lineTo(...project(x, z, lid - 4));
-        ctx.stroke();
-      }
-    ctx.setLineDash([]);
+  function openSort() {
+    resetBars();
+    open("sorter");
   }
-  plate(
-    0,
-    0,
-    wafer,
-    98,
-    98,
-    4,
-    ["#b88b75", "#65474a", "#8d6864", "#e4bda3"],
-    () => {
-      ctx.fillStyle = "#493749";
-      ctx.fillRect(-45, -45, 90, 90);
-      for (let row = 0; row < 14; row++)
-        for (let col = 0; col < 14; col++) {
-          ctx.fillStyle = ["#b08ba7", "#906f86", "#dab095", "#786579"][
-            (row * 7 + col * 3 + Math.floor(col / 3)) % 4
-          ];
-          ctx.fillRect(-43 + col * 6.15, -43 + row * 6.15, 5.5, 5.5);
+  document.addEventListener("checkmate", () => {
+    burst($("#board"), "♞");
+    notify("The knight brought a snack.");
+    setTimeout(() => {
+      if (
+        $("#board").getBoundingClientRect().bottom > 0 &&
+        !$("dialog[open]") &&
+        $("#move-line").textContent.includes("#")
+      )
+        snack();
+    }, 1800);
+  });
+  // The tree line, hiker's keepsakes and campfire are painted at the same
+  // resolution as the island. Only run this scene when it is in view.
+  function keepsakes() {
+    const footer = $("#footer-sky"),
+      shore = footer.getContext("2d"),
+      items = all(".trinket");
+    const P = "#fff0bc",
+      Y = "#ffb95b",
+      F = "#f47e58",
+      G = "#86dfaa",
+      M = "#2f9b82",
+      B = "#14373c",
+      D = "#05171f";
+    items.forEach((node, index) => {
+      const c = node.getContext("2d");
+      const b = (x, y, w, h, col) => pixel(c, x, y, w, h, col);
+      const circle = (x, y, r, col) => coin(c, x, y, r, col);
+      if (index === 0) {
+        for (let i = 0; i < 17; i++)
+          for (const side of [-1, 1]) {
+            const v = Math.round(9 - 3 * Math.sin(i * 0.15)),
+              x = 28 + side * i;
+            b(x, v + 5, 1, 22, F);
+            b(x, v + 3, 1, 22, Y);
+            b(x, v, 1, 21, P);
+            if (i > 3 && i < 15)
+              for (let j = 0; j < 4; j++) b(x, v + 5 + j * 3, 1, 1, "#b27e48");
+          }
+        b(28, 9, 1, 26, "#ce9350");
+        b(36, 7, 4, 14, M);
+        b(37, 8, 2, 12, G);
+        b(37, 20, 2, 1, P);
+      }
+      if (index === 1) {
+        circle(29, 23, 15, "#752f31");
+        circle(28, 21, 14, "#d74b43");
+        circle(26, 19, 11, F);
+        for (let j = 0; j < 27; j++) {
+          const u = Math.round(33 + Math.sin(j * 0.15) * 3 - j * 0.4);
+          b(u, 9 + j, 2, 1, P);
+          if (j % 2 === 0) b(u - 2, 9 + j, 6, 1, "#ffe59c");
         }
-    },
-  );
-  plate(
-    0,
-    0,
-    lid,
-    85,
-    85,
-    7,
-    ["#ffc295", "#955d55", "#c18368", "#ffdcba"],
-    () => {
-      const gradient = ctx.createLinearGradient(-42, -42, 42, 42);
-      gradient.addColorStop(0, "#ffdbc0");
-      gradient.addColorStop(0.44, "#e9a97e");
-      gradient.addColorStop(0.65, "#ffd2ac");
-      gradient.addColorStop(1, "#b97763");
-      ctx.fillStyle = gradient;
-      ctx.fillRect(-41, -41, 82, 82);
-      ctx.strokeStyle = "#875449";
-      ctx.lineWidth = 0.45;
-      ctx.strokeRect(-37, -37, 74, 74);
-      ctx.fillStyle = "#66403b";
-      ctx.font = "bold 18px monospace";
-      ctx.fillText("</>", -30, -3);
-      ctx.font = "bold 5.7px monospace";
-      ctx.fillText("OJASV / CORE", -30, 8);
-      for (let i = 0; i < 30; i++) {
-        ctx.fillRect(-30 + i * 1.4, 19, 0.5 + (i % 3) * 0.23, 7);
+        b(20, 14, 5, 2, "#ffbf84");
+        b(19, 16, 3, 2, "#ffbf84");
       }
-      ctx.beginPath();
-      ctx.arc(30, -29, 2, 0, 7);
-      ctx.fill();
-    },
-  );
-}
-function tick(time) {
-  frame = 0;
-  if (!visible || document.hidden) return;
-  const dt = Math.min((time - lastFrame) / 1000, 0.05);
-  if (time - lastFrame >= 32) {
-    if (!motion.matches && !pointer) angle += dt * 0.115;
-    expansion +=
-      (target - expansion) * (motion.matches ? 1 : Math.min(1, dt * 7));
-    if (Math.abs(target - expansion) < 0.002) expansion = target;
-    render();
-    lastFrame = time;
-  }
-  if ((!motion.matches && !pointer) || target !== expansion) wake();
-}
-function wake() {
-  if (!frame && visible && !document.hidden)
-    frame = requestAnimationFrame(tick);
-}
-assemble.onclick = () => {
-  target = 1 - target;
-  assemble.textContent = target ? "Assemble" : "Explode";
-  assemble.setAttribute("aria-pressed", String(!target));
-  wake();
-};
-motion.addEventListener("change", wake);
-
-function orbit(yawDelta, tiltDelta) {
-  angle += yawDelta;
-  // Stay above the board so the component faces remain in depth order.
-  tilt = Math.max(Math.PI / 36, Math.min(Math.PI * 0.46, tilt + tiltDelta));
-  depthFactor = Math.sin(tilt);
-  heightFactor = Math.cos(tilt);
-  render();
-}
-const orbitHint = document.querySelector("#orbit-hint");
-const coarsePointer = matchMedia("(pointer: coarse)");
-let unlocked = false;
-let tap = null;
-// Touch scrolls the page until a tap unlocks the canvas; a second tap locks it.
-function setUnlocked(value) {
-  unlocked = value;
-  canvas.classList.toggle("unlocked", value);
-  if (coarsePointer.matches) {
-    orbitHint.textContent = value
-      ? "Drag to rotate · tap to lock"
-      : "Tap to rotate & tilt";
-    canvas.setAttribute(
-      "aria-label",
-      value
-        ? "Exploded compute module, unlocked. Drag to rotate and tilt, or use all four arrow keys. Tap to lock."
-        : "Exploded compute module. Tap to unlock, then drag to rotate and tilt, or use all four arrow keys.",
-    );
-  } else {
-    orbitHint.textContent = "Drag to rotate & tilt";
-    canvas.setAttribute(
-      "aria-label",
-      "Exploded compute module. Drag horizontally to rotate and vertically to tilt, or use all four arrow keys.",
-    );
-  }
-}
-coarsePointer.addEventListener("change", () => setUnlocked(unlocked));
-canvas.onpointerdown = (event) => {
-  if (!event.isPrimary || event.button !== 0 || pointer) return;
-  if (event.pointerType === "touch") {
-    tap = { x: event.clientX, y: event.clientY, t: performance.now() };
-    if (!unlocked) return;
-  }
-  pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  canvas.setPointerCapture(event.pointerId);
-};
-canvas.onpointerup = (event) => {
-  if (event.pointerType !== "touch" || !tap) return;
-  const moved = Math.hypot(event.clientX - tap.x, event.clientY - tap.y);
-  if (moved < 10 && performance.now() - tap.t < 400) setUnlocked(!unlocked);
-  tap = null;
-};
-canvas.onpointercancel = () => {
-  tap = null;
-};
-canvas.onpointermove = (event) => {
-  if (!pointer || event.pointerId !== pointer.id) return;
-  orbit(
-    (event.clientX - pointer.x) * 0.012,
-    (event.clientY - pointer.y) * 0.009,
-  );
-  pointer.x = event.clientX;
-  pointer.y = event.clientY;
-};
-canvas.onlostpointercapture = (event) => {
-  if (pointer?.id !== event.pointerId) return;
-  pointer = null;
-  wake();
-};
-const orbitKeys = {
-  ArrowLeft: [-0.14, 0],
-  ArrowRight: [0.14, 0],
-  ArrowUp: [0, 0.09],
-  ArrowDown: [0, -0.09],
-};
-canvas.onkeydown = (event) => {
-  const delta = orbitKeys[event.key];
-  if (!Array.isArray(delta)) return;
-  event.preventDefault();
-  orbit(...delta);
-};
-new ResizeObserver(() => {
-  ({ width, height } = fit(canvas));
-  scale = Math.min(width / 215, height / 198);
-  render();
-  wake();
-}).observe(canvas);
-new IntersectionObserver(([entry]) => {
-  visible = entry.isIntersecting;
-  if (!visible && unlocked) setUnlocked(false);
-  wake();
-}).observe(canvas);
-document.addEventListener("visibilitychange", wake);
-if (coarsePointer.matches) setUnlocked(false);
-wake();
-
-// Covers share a 600 × 260 print area. Each uses its project's data as a visual motif.
-const coverDrawings = [drawManifold, drawTrajectory, drawPrint, drawVault];
-function path(p, points, ink, weight = 1, fill) {
-  p.beginPath();
-  points.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
-  if (fill) {
-    p.closePath();
-    p.fillStyle = fill;
-    p.fill();
-  }
-  if (ink) {
-    p.strokeStyle = ink;
-    p.lineWidth = weight;
-    p.stroke();
-  }
-}
-function wash(p, stops) {
-  const fade = p.createLinearGradient(-280, -110, 250, 150);
-  stops.forEach((color, i) => fade.addColorStop(i / (stops.length - 1), color));
-  p.fillStyle = fade;
-  p.fillRect(-520, -230, 1040, 460);
-}
-function drawManifold(p, offset) {
-  wash(p, ["#e8d1c9", "#d5b7bd", "#ac90ab"]);
-  const surface = (u, v) => {
-    const peaks =
-      1.24 * Math.exp(-((u + 0.3) ** 2 / 0.25 + (v - 0.12) ** 2 / 0.28)) +
-      0.82 * Math.exp(-((u - 0.55) ** 2 / 0.12 + (v + 0.42) ** 2 / 0.24));
-    return [
-      35 + u * 151 + v * 86 + offset * peaks * 4,
-      58 + u * 14 - v * 46 - peaks * 111 + 12 * Math.sin(u * 4 + v * 2),
-    ];
-  };
-  for (let i = 0; i < 54; i++) {
-    const v = 1 - i / 27,
-      next = v - 1 / 27,
-      front = [],
-      back = [];
-    for (let j = 0; j <= 60; j++) {
-      const u = -1 + j / 30;
-      front.push(surface(u, v));
-      back.push(surface(u, next));
-    }
-    const hue = 256 + i * 1.32,
-      light = 34 + i * 0.57;
-    path(
-      p,
-      [...front, ...back.reverse()],
-      null,
-      0,
-      `hsl(${hue} 39% ${light}%)`,
-    );
-    path(p, front, "#49254c", 0.65);
-    for (let j = 0; j <= 60; j += 3)
-      path(
-        p,
-        [surface(-1 + j / 30, v), surface(-1 + j / 30, next)],
-        "#fff0d77c",
-        0.52,
-      );
-  }
-  for (let i = 0; i < 4; i++) {
-    const u = -0.67 + i * 0.4,
-      v = 0.42 * Math.sin(i * 1.5),
-      [x, y] = surface(u, v);
-    path(
-      p,
-      [
-        [x, y],
-        [x, y - 14],
-      ],
-      "#723d56",
-      1,
-    );
-    p.fillStyle = "#ffedcf";
-    p.beginPath();
-    p.arc(x, y - 15, 2.6, 0, 7);
-    p.fill();
-  }
-}
-function drawTrajectory(p, offset) {
-  wash(p, ["#131b36", "#333052", "#70536a"]);
-  for (let i = 0; i < 102; i++) {
-    const x = Math.sin(i * 13.3) * 370,
-      y = Math.cos(i * 12.18) * 126;
-    p.fillStyle = i % 4 ? "#c9bef357" : "#ffe1cbb5";
-    p.fillRect(x, y, i % 5 === 0 ? 1.7 : 1, 1);
-  }
-  function relief(x, z) {
-    return (
-      67 +
-      z * 0.65 -
-      33 *
-        Math.exp(-((x - 35) ** 2 / 16000)) *
-        (0.6 + 0.4 * Math.cos(z * 0.046 + x * 0.018)) -
-      19 * Math.sin(x * 0.023 + z * 0.035) * Math.cos(z * 0.028)
-    );
-  }
-  for (let z = -75; z < 100; z += 4) {
-    const line = [];
-    for (let x = -400; x <= 400; x += 5) line.push([x, relief(x, z)]);
-    path(
-      p,
-      [...line, [400, 260], [-400, 260]],
-      null,
-      0,
-      `hsl(${248 - z * 0.07} 26% ${21 + z * 0.05}%)`,
-    );
-    path(p, line, z % 3 === 0 ? "#b19bbdcc" : "#8d82af8a", 0.78);
-  }
-  const x = 44 + offset * 5,
-    y = -42 + offset * 0.9;
-  for (const [sx, sz] of [
-    [-148, -10],
-    [3, 40],
-    [156, -22],
-  ]) {
-    const sy = relief(sx, sz);
-    path(
-      p,
-      [
-        [sx, sy],
-        [x, y],
-      ],
-      "#d0b6d17c",
-      0.8,
-    );
-    p.strokeStyle = "#e9bfad";
-    p.beginPath();
-    p.ellipse(sx, sy, 5, 2.1, 0, 0, 7);
-    p.stroke();
-  }
-  const tail = p.createLinearGradient(x, y, x + 153, y - 67);
-  tail.addColorStop(0, "#fff5ce");
-  tail.addColorStop(0.17, "#ffa877");
-  tail.addColorStop(1, "#d991ac00");
-  for (let i = 0; i < 8; i++)
-    path(
-      p,
-      [
-        [x, y],
-        [x + 62, y - 20 - i * 0.8],
-        [x + 158 + i * 3, y - 65 - i],
-      ],
-      tail,
-      i === 1 ? 2.4 : 0.75,
-    );
-  const glow = p.createRadialGradient(x, y, 0, x, y, 20);
-  glow.addColorStop(0, "#ffb27ec9");
-  glow.addColorStop(1, "#ffa77000");
-  p.fillStyle = glow;
-  p.fillRect(x - 20, y - 20, 40, 40);
-  p.fillStyle = "#fff4d8";
-  p.beginPath();
-  p.arc(x, y, 2.6, 0, 7);
-  p.fill();
-}
-function drawPrint(p, offset) {
-  wash(p, ["#9ebbaf", "#d3d7bd", "#93b1a8"]);
-  const center = 18 + offset * 3;
-  function ridges(ink) {
-    p.save();
-    p.translate(26, 4);
-    p.rotate(-0.28);
-    p.strokeStyle = ink;
-    p.lineWidth = 1.75;
-    for (let i = 1; i <= 36; i++) {
-      const r = i * 2.7,
-        start = i % 6 === 0 ? 0.44 : 0.05;
-      p.beginPath();
-      for (let k = 0; k <= 126; k++) {
-        const t = start + (k * (Math.PI * 2 - 0.26)) / 126;
-        const x =
-          Math.cos(t) * r * (0.82 - 0.13 * Math.sin(t)) +
-          Math.sin(t * 2.2 + i * 0.093) * 3 +
-          4 * Math.sin(t + 0.02 * i);
-        const y = Math.sin(t) * r * 1.12 + 9 * Math.cos(t * 2 + i * 0.06);
-        if (k === 0) p.moveTo(x, y);
-        else p.lineTo(x, y);
+      if (index === 2) {
+        b(13, 7, 19, 24, F);
+        b(14, 9, 15, 14, Y);
+        b(13, 6, 20, 4, "#ae5833");
+        b(15, 5, 16, 3, P);
+        for (let j = 0; j < 11; j++) b(24, 16 + j, 9 + j, 11, F);
+        b(34, 24, 11, 10, Y);
+        b(42, 27, 5, 7, Y);
+        b(13, 31, 34, 5, P);
+        b(13, 35, 33, 2, M);
+        for (let j = 0; j < 4; j++) {
+          b(25 + j * 3, 13 + 3 * j, 8, 2, P);
+          b(19 + j * 6, 37, 4, 1, M);
+        }
       }
-      p.stroke();
-    }
-    p.restore();
-  }
-  ridges("#355650");
-  p.save();
-  p.beginPath();
-  p.rect(center, -90, 85, 115);
-  p.clip();
-  p.fillStyle = "#193c3a";
-  p.fillRect(center, -90, 85, 115);
-  p.translate(8, -3);
-  ridges("#a2d5bc");
-  p.restore();
-  p.strokeStyle = "#eaffd7";
-  p.lineWidth = 1.6;
-  p.strokeRect(center, -90, 85, 115);
-  for (const [x, y, sx, sy] of [
-    [-82, -93, 1, 1],
-    [136, -93, -1, 1],
-    [-82, 98, 1, -1],
-    [136, 98, -1, -1],
-  ]) {
-    path(
-      p,
-      [
-        [x, y + sy * 9],
-        [x, y],
-        [x + sx * 10, y],
-      ],
-      "#365b53",
-      1.4,
-    );
-  }
-}
-function drawVault(p, offset) {
-  wash(p, ["#242039", "#41364d", "#645167"]);
-  p.save();
-  p.translate(30, 3);
-  p.rotate(-0.24);
-  p.transform(1.13, 0, -0.16, 0.79, 0, 0);
-  const disc = (r, y, stops) => {
-    const metal = p.createLinearGradient(-r, -r, r, r);
-    stops.forEach((color, i) =>
-      metal.addColorStop(i / (stops.length - 1), color),
-    );
-    p.fillStyle = metal;
-    p.beginPath();
-    p.arc(0, y, r, 0, Math.PI * 2);
-    p.fill();
-  };
-  disc(134, 15, ["#161422", "#4f4056", "#1e1b28"]);
-  disc(133, 7, ["#c9adc2", "#514356", "#e1b8a1", "#493c50"]);
-  disc(126, 4, ["#665469", "#e5c9ba", "#574c62"]);
-  disc(122, 0, ["#2e2737", "#584956", "#322937"]);
-  p.save();
-  p.rotate(offset * 0.035);
-  for (let i = 0; i < 100; i++) {
-    const a = (i * Math.PI) / 50,
-      major = i % 10 === 0;
-    path(
-      p,
-      [
-        [Math.sin(a) * (major ? 101 : 109), -Math.cos(a) * (major ? 101 : 109)],
-        [Math.sin(a) * 117, -Math.cos(a) * 117],
-      ],
-      major ? "#ffd6a9" : "#b89bb6",
-      major ? 2.2 : 1.1,
-    );
-    if (major) {
-      p.save();
-      p.rotate(a);
-      p.fillStyle = "#f2d9c8";
-      p.font = "9px monospace";
-      p.textAlign = "center";
-      p.fillText(String(i).padStart(2, "0"), 0, -91);
-      p.restore();
-    }
-  }
-  p.restore();
-  disc(77, 2, ["#d8b6aa", "#634f60", "#aa8b97"]);
-  disc(70, -1, ["#322a38", "#947b83", "#473945"]);
-  for (let i = 0; i < 50; i++) {
-    const a = (i * Math.PI) / 25;
-    path(
-      p,
-      [
-        [64 * Math.sin(a), 64 * Math.cos(a) - 2],
-        [68 * Math.sin(a), 68 * Math.cos(a) - 2],
-      ],
-      "#caa7a5",
-      1.2,
-    );
-  }
-  disc(57, -5, ["#f1cba9", "#b3877c", "#f2ceb1", "#92727d"]);
-  disc(49, -6, ["#ae827a", "#e9bea4", "#c59485"]);
-  // A keyway recessed into the face of the combination dial.
-  p.fillStyle = "#40313b";
-  p.beginPath();
-  p.arc(0, -12, 9, 0, Math.PI * 2);
-  p.fill();
-  path(
-    p,
-    [
-      [-3, -8],
-      [-6, 13],
-      [6, 13],
-      [3, -8],
-    ],
-    null,
-    0,
-    "#40313b",
-  );
-  p.restore();
-}
-function poster(surface, offset = 0, resize = true) {
-  if (resize) fit(surface);
-  const p = surface.getContext("2d"),
-    { width: w, height: h } = surface.getBoundingClientRect();
-  if (!w || !h) return;
-  p.save();
-  p.translate(w / 2, h / 2);
-  const scale = Math.min(w / 406, h / 238);
-  p.scale(scale, scale);
-  coverDrawings[Number(surface.dataset.design)](p, offset);
-  p.restore();
-}
-for (const surface of document.querySelectorAll(".project-art")) {
-  new ResizeObserver(() => poster(surface)).observe(surface);
-  let requested = 0,
-    offset = 0;
-  function preview(value) {
-    offset = value;
-    if (!requested)
-      requested = requestAnimationFrame(() => {
-        requested = 0;
-        poster(surface, offset, false);
-      });
-  }
-  surface.onpointermove = (e) => {
-    if (e.pointerType === "mouse" && !motion.matches)
-      preview((e.offsetX / surface.clientWidth - 0.5) * 2);
-  };
-  surface.onpointerleave = () => preview(0);
-}
-
-const pipelines = {
-  Retrieval: [
-    "Embed with sentence-transformers",
-    "Search FAISS",
-    "Retrieve context",
-  ],
-  "Tabular AutoML": [
-    "Ingest tabular data",
-    "Route to AutoGluon",
-    "Train a model",
-  ],
-  "LLM fine-tuning": [
-    "Ingest a dataset",
-    "Validate GPU resources",
-    "Fine-tune with Unsloth",
-  ],
-  Vision: ["Ingest images", "Train with PyTorch", "Run classification"],
-};
-document.querySelector("#workflow").onchange = (e) => {
-  document.querySelector("#stages").replaceChildren(
-    ...pipelines[e.target.value].map((stage) => {
-      const item = document.createElement("li");
-      item.textContent = stage;
-      return item;
-    }),
-  );
-};
-
-const dialog = document.querySelector("#palette"),
-  query = document.querySelector("#query"),
-  results = document.querySelector("#results");
-const destinations = [...document.querySelectorAll(".project")].map((el) => [
-  el.querySelector("h3").textContent,
-  el,
-]);
-for (const [label, id] of [
-  ["Selected work", "work"],
-  ["Profile and skills", "profile"],
-  ["Experience", "experience"],
-  ["Chess and other interests", "elsewhere"],
-  ["Contact", "contact"],
-]) {
-  destinations.push([label, document.getElementById(id)]);
-}
-function listResults() {
-  const matches = destinations.filter(([label]) =>
-    label.toLowerCase().includes(query.value.trim().toLowerCase()),
-  );
-  results.replaceChildren();
-  for (const [label, el] of matches) {
-    const link = document.createElement("button");
-    link.textContent = label;
-    link.onclick = () => {
-      dialog.close();
-      const notes = el.querySelector("details");
-      if (el.matches(".project")) notes.open = true;
-      el.tabIndex = -1;
-      el.focus({ preventScroll: true });
-      el.scrollIntoView({ block: "start" });
+      if (index === 3) {
+        circle(28, 21, 17, M);
+        circle(28, 21, 16, B);
+        circle(28, 21, 14, D);
+        circle(28, 21, 12, B);
+        circle(28, 21, 11, D);
+        circle(28, 21, 7, F);
+        circle(28, 21, 5, Y);
+        circle(28, 21, 2, D);
+        for (let j = 0; j < 8; j++) {
+          b(15 + j, 16 - j, 3, 2, G);
+          b(33 + j, 33 - j, 3, 2, M);
+        }
+      }
+    });
+    const track = document.createElement("div");
+    track.className = "trail";
+    track.innerHTML =
+      '<canvas width="576" height="50" aria-hidden="true"></canvas><button aria-label="Catch the little monster"></button>';
+    const mascot = effect.walker;
+    mascot.setAttribute("aria-hidden", "true");
+    track.querySelector("button").append(mascot);
+    $("#profile").before(track);
+    const path = track.querySelector("canvas").getContext("2d");
+    track.querySelector("button").onclick = snack;
+    const fern = (canvas, x, y, h, color) => {
+      for (let j = 0; j < h; j++) {
+        const w = Math.max(0, Math.floor(j * 0.25 - (j % 6) / 2));
+        pixel(canvas, x - w, y - h + j, 2 * w + 1, 1, color);
+      }
     };
-    results.append(link);
+    for (let i = 0; i < 576; i++) {
+      const h =
+        35 + Math.round(Math.cos(i * 0.04) * 5 + Math.sin(i * 0.08) * 3);
+      pixel(path, i, h, 1, 36, "#0a2427");
+      if (i % 3 === 0)
+        fern(
+          path,
+          i,
+          h + 3,
+          Math.floor(
+            (0.28 + Math.pow(Math.cos(0.023 * i), 4)) * (12 + (i % 13)),
+          ),
+          "#0a2427",
+        );
+      if (i % 19 === 0) {
+        pixel(path, i, h + 6, 1, 1, G);
+        pixel(path, i + 4, h + 4, 1, 3, "#408567");
+        pixel(path, i + 3, h + 3, 3, 1, i % 3 ? Y : F);
+        pixel(path, i + 4, h + 2, 1, 1, P);
+      }
+      if (i % 31 === 0) {
+        pixel(path, i, h - 17, 1, 1, "#d9ff94");
+        pixel(path, i + 5, h - 12, 1, 1, "#ffb56e");
+      }
+    }
+    const backdrop = document.createElement("canvas");
+    backdrop.width = 576;
+    backdrop.height = 104;
+    const bg = backdrop.getContext("2d");
+    for (let i = 0; i < 576; i++) {
+      const h =
+        68 - Math.round(Math.cos(i * 0.04) * 6 + Math.sin(i * 0.08) * 4);
+      pixel(bg, i, h, 1, 66, "#0d4441");
+      if (i % 3 === 0) fern(bg, i, h + 3, 10 + (i % 11), "#0d4441");
+      const u =
+        74 + Math.round(Math.sin(i * 0.029) * 10 + 5 * Math.cos(i * 0.018));
+      pixel(bg, i, u, 1, 70, D);
+      if (i % 7 === 0 && (i < 355 || i > 500))
+        fern(
+          bg,
+          i,
+          u + 3,
+          Math.round((1 + Math.cos(i * 0.059)) * (11 + (i % 15))),
+          D,
+        );
+    }
+    // Cabin's little friend waits beside the fire.
+
+    let active = false,
+      raf = 0,
+      last = 0;
+    function flicker(time) {
+      raf = 0;
+      if (time - last > 65 || reduced() || !time) {
+        last = time;
+        shore.clearRect(0, 0, 576, 104);
+        shore.drawImage(backdrop, 0, 0);
+        const t = time * 0.001;
+        for (let j = 0; j < 82; j++) {
+          shore.globalAlpha = 0.45 + Math.sin(j + t * 2) * 0.36;
+          pixel(
+            shore,
+            ((j * 113) % 576) + Math.sin(j + t * 0.6) * 7,
+            ((j * 47) % 58) + 13 + Math.cos(t + j) * 3,
+            1,
+            1,
+            Y,
+          );
+        }
+        shore.globalAlpha = 1;
+        const gradient = shore.createRadialGradient(431, 67, 3, 431, 67, 46);
+        gradient.addColorStop(0, "#ff883bc9");
+        gradient.addColorStop(1, "#ff7d2500");
+        pixel(shore, 382, 20, 99, 87, gradient);
+        for (let i = -9; i <= 9; i++) {
+          const y =
+            53 + Math.round(Math.abs(i) * 1.36 + Math.sin(t * 6 + i * 0.6) * 3);
+          pixel(shore, 431 + i, y, 1, 74 - y, F);
+          if (Math.abs(i) < 7) pixel(shore, 431 + i, y + 4, 1, 70 - y, Y);
+          if (Math.abs(i) < 4) pixel(shore, 431 + i, 65 + Math.abs(i), 1, 8, P);
+        }
+        pixel(shore, 420, 73, 24, 3, "#884d37");
+        pixel(shore, 425, 76, 20, 2, "#b8723f");
+        shore.imageSmoothingEnabled = false;
+        shore.drawImage(mascot, 447, 48 + Math.round(Math.sin(t * 3)), 36, 30);
+        for (let j = 0; j < 13; j++) {
+          const p = (t * 0.58 + j / 13) % 1;
+          pixel(
+            shore,
+            431 + Math.sin(j + t * 2) * 6 + p * p * 13,
+            60 - p * 44,
+            1,
+            1,
+            j % 2 ? Y : F,
+          );
+        }
+      }
+      if (active && !reduced()) raf = requestAnimationFrame(flicker);
+    }
+    new IntersectionObserver(([e]) => {
+      active = e.isIntersecting;
+      if (active && !raf) flicker(0);
+    }).observe(footer);
+    document.addEventListener("motionchange", () => {
+      if (active && !raf) flicker(0);
+    });
   }
-  if (!matches.length)
-    results.textContent = "No matches. Try another project or section.";
-}
-function openMenu() {
-  if (document.querySelector("dialog[open]")) return;
-  query.value = "";
-  listResults();
-  dialog.showModal();
-  query.focus();
-}
-document.querySelector("#commands").onclick = openMenu;
-document.querySelector("#close-menu").onclick = () => dialog.close();
-query.oninput = listResults;
-query.onkeydown = (e) => {
-  if (e.key === "Enter") {
+  keepsakes();
+  let bars = [],
+    sortTimer;
+  function resetBars() {
+    clearTimeout(sortTimer);
+    bars = Array.from({ length: 20 }, (_, i) => {
+      const node = document.createElement("i"),
+        v = (i + 1) * 5;
+      node.style.height = v + "%";
+      return { node, v };
+    });
+    for (let i = bars.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bars[i], bars[j]] = [bars[j], bars[i]];
+    }
+    $("#bars").replaceChildren(...bars.map((b) => b.node));
+    $("#sort").textContent = "Sort";
+  }
+  $("#sorter").onclose = () => clearTimeout(sortTimer);
+  $("#sort").onclick = () => {
+    if ($("#sort").textContent !== "Sort") {
+      resetBars();
+      return;
+    }
+    $("#sort").textContent = "Shuffle";
+    const width = bars[1].node.offsetLeft - bars[0].node.offsetLeft;
+    let i = 1;
+    function step() {
+      const item = bars[i];
+      let j = i;
+      while (j > 0 && bars[j - 1].v > item.v) {
+        bars[j] = bars[j - 1];
+        j--;
+      }
+      bars[j] = item;
+      bars.forEach(({ node }, idx) => {
+        node.style.background = idx <= i ? "#8ff0ce" : "";
+        node.style.transform =
+          "translateX(" +
+          (idx - [...node.parentNode.children].indexOf(node)) * width +
+          "px)";
+      });
+
+      if (++i < bars.length) {
+        if (reduced()) step();
+        else sortTimer = setTimeout(step, 230);
+      }
+    }
+    step();
+  };
+  const game = $("#game"),
+    star = $("#catch"),
+    scoreline = $("#score");
+  let gameTimer, points, round;
+  function arcade() {
+    open("game");
+    points = 0;
+    round = 0;
+    scoreline.textContent = "Catch 10 stars before they slip away.";
+    star.hidden = true;
+    $("#start").hidden = false;
+    $("#start").textContent = "Play";
+  }
+  game.onclose = () => clearTimeout(gameTimer);
+  function place() {
+    clearTimeout(gameTimer);
+    if (round === 10) {
+      const best = Math.max(points, read("best", 0));
+      save("best", best);
+      scoreline.textContent = "Score " + points + "/10 · Best " + best + "/10";
+      $("#start").textContent = "Play again";
+      $("#start").hidden = false;
+      star.hidden = true;
+      return;
+    }
+    star.hidden = false;
+    round++;
+    scoreline.textContent = "Star " + round + "/10 · Caught " + points;
+    star.style.left = Math.random() * 82 + "%";
+    star.style.top = Math.random() * 74 + "%";
+    star.focus({ preventScroll: true });
+    if (!reduced()) gameTimer = setTimeout(place, 1700 - round * 85);
+  }
+  $("#start").onclick = () => {
+    points = round = 0;
+    $("#start").hidden = true;
+    place();
+  };
+  star.onclick = () => {
+    points++;
+
+    place();
+  };
+  let keys = "";
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setMenu(false);
+    if (e.ctrlKey || e.altKey || e.metaKey || $("dialog[open]") || e.repeat)
+      return;
+    keys = (
+      keys +
+      ({ ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r" }[
+        e.key
+      ] || e.key.toLowerCase())
+    ).slice(-10);
+    if (keys === "uuddlrlrba") {
+      arcade();
+      return;
+    }
+  });
+  const dialog = document.querySelector("#palette"),
+    query = document.querySelector("#query"),
+    results = document.querySelector("#results");
+  const destinations = [...document.querySelectorAll(".project")].map((el) => [
+    el.querySelector("h3").textContent.trim(),
+    el,
+  ]);
+  for (const [label, id] of [
+    ["Selected work", "work"],
+    ["Profile and skills", "profile"],
+    ["Experience", "experience"],
+    ["Chess and other interests", "elsewhere"],
+    ["Contact", "contact"],
+  ]) {
+    destinations.push([label, document.getElementById(id)]);
+  }
+  function listResults() {
+    const matches = destinations.filter(([label]) =>
+      label.toLowerCase().includes(query.value.trim().toLowerCase()),
+    );
+    results.replaceChildren();
+    for (const [label, el] of matches) {
+      const link = document.createElement("button");
+      link.textContent = label;
+      link.onclick = () => {
+        dialog.close();
+
+        el.tabIndex = -1;
+        el.focus({ preventScroll: true });
+        el.scrollIntoView({ block: "start" });
+      };
+      results.append(link);
+    }
+    const code = {
+      cookie: snack,
+      stars: arcade,
+      sort: openSort,
+      chip: () => open("core"),
+      rain: () => {
+        $("#top").scrollIntoView();
+        rainToggle();
+      },
+    }[query.value.toLowerCase().trim()];
+    if (
+      typeof code === "function" &&
+      ["cookie", "stars", "chip", "rain", "sort"].includes(
+        query.value.toLowerCase().trim(),
+      )
+    ) {
+      const entry = document.createElement("button");
+      entry.textContent = "✦ " + query.value.trim();
+      entry.onclick = () => {
+        dialog.close();
+        code();
+      };
+      results.append(entry);
+    } else if (!matches.length)
+      results.textContent = "No matches. Try another project or section.";
+  }
+  function openMenu() {
+    if (document.querySelector("dialog[open]")) return;
+    query.value = "";
+    listResults();
+    open("palette");
+    query.focus();
+  }
+  document.querySelector("#commands").onclick = openMenu;
+  document.querySelector("#close-menu").onclick = () => dialog.close();
+  query.oninput = listResults;
+  query.onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      results.querySelector("button")?.click();
+    }
+  };
+  dialog.onkeydown = (e) => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+    const options = [...results.querySelectorAll("button")];
+    if (!options.length) return;
     e.preventDefault();
-    results.querySelector("button")?.click();
-  }
-};
-dialog.onkeydown = (e) => {
-  if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
-  const options = [...results.querySelectorAll("button")];
-  if (!options.length) return;
-  e.preventDefault();
-  const current = options.indexOf(document.activeElement);
-  const next =
-    e.key === "ArrowDown"
-      ? current + 1
-      : current < 1
-        ? options.length - 1
-        : current - 1;
-  options[next % options.length].focus();
-};
-document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-    e.preventDefault();
-    dialog.open ? dialog.close() : openMenu();
-  }
-});
-document.querySelector("#commands kbd").textContent = /Mac|iPhone|iPad/.test(
-  navigator.platform,
-)
-  ? "⌘ K"
-  : "Ctrl K";
+    const current = options.indexOf(document.activeElement);
+    const next =
+      e.key === "ArrowDown"
+        ? current + 1
+        : current < 1
+          ? options.length - 1
+          : current - 1;
+    options[next % options.length].focus();
+  };
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      dialog.open ? dialog.close() : openMenu();
+    }
+  });
+  document.querySelector("#commands kbd").textContent = /Mac|iPhone|iPad/.test(
+    navigator.platform,
+  )
+    ? "⌘ K"
+    : "Ctrl K";
+})();

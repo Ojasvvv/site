@@ -8,12 +8,21 @@
       name="description"
       content="Ojasv Kushwah’s portfolio. Machine learning, verification systems, meteor trajectories and a little chess."
     />
-    <meta name="theme-color" content="#12101b" />
+    <meta name="theme-color" content="#061b21" />
     <link rel="icon" href="assets/mark.svg" />
     <link rel="stylesheet" href="assets/fonts/fonts.css" />
+    <link
+      rel="preload"
+      href="assets/fonts/jersey-10-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="style.css" />
 
     <script defer src="puzzle.js"></script>
+    <script defer src="module.js"></script>
+    <script defer src="grove.js"></script>
     <script defer src="site.js"></script>
   </head>
   <body>
@@ -21,9 +30,9 @@
     <header class="mast">
       <div class="wrap nav">
         <a href="#top" class="brand" aria-label="Ojasv Kushwah, home"
-          ><img src="assets/mark.svg" alt="" /> Ojasv<span>Kushwah</span></a
+          ><img src="assets/mark.svg" alt="" /> <span>Ojasv Kushwah</span></a
         >
-        <nav aria-label="Sections">
+        <nav id="navigation" aria-label="Sections">
           <a href="#work">Work</a><a href="#profile">Profile</a
           ><a href="#elsewhere">Elsewhere</a>
         </nav>
@@ -59,16 +68,48 @@
               <rect x="2" y="4" width="20" height="16" rx="2" />
               <path d="m2 5 10 8L22 5" /></svg
           ></a>
+          <button
+            id="menu"
+            aria-label="Toggle navigation"
+            aria-controls="navigation"
+            aria-expanded="false"
+          >
+            <i></i><i></i>
+          </button>
         </div>
       </div>
     </header>
     <main id="top">
       <section class="hero">
-        <div class="sky" aria-hidden="true"></div>
+        <div id="land">
+          <div id="parallax">
+            <div class="world">
+              <canvas
+                id="grove"
+                width="576"
+                height="336"
+                role="img"
+                aria-label="A floating pine island with a lantern-lit cabin, a waterfall and a small mint monster"
+              ></canvas>
+              <button id="moon" aria-label="Change the sky"></button
+              ><button id="chimney" aria-label="Send a smoke signal"></button>
+              <button id="lights" aria-label="Switch the cabin lights"></button>
+              <button id="door" aria-label="Knock on the cabin door"></button>
+              <button id="creature" aria-label="Say hi to the monster"></button>
+              <button id="falls" aria-label="Make it rain"></button>
+            </div>
+          </div>
+        </div>
         <div class="wrap intro">
           <div class="hero-copy">
-            <p class="kicker"><i></i> Developer portfolio</p>
-            <h1>OJASV<br />KUSHWAH<span>.</span></h1>
+            <h1>
+              <span>OJASV</span>
+              <span
+                >KUSHWAH<button id="period" aria-label="Make a wish">
+                  .
+                </button></span
+              >
+            </h1>
             <p class="lead">
               I build machine learning platforms and systems you can verify. CS
               student on the AI/ML track at SRM AP.
@@ -98,38 +139,35 @@
               >
             </div>
           </div>
-          <figure class="instrument">
-            <div class="scope">
-              <span class="corner tl"></span><span class="corner br"></span
-              ><canvas
-                id="sculpture"
-                tabindex="0"
-                role="img"
-                aria-label="Exploded compute module. Drag horizontally to rotate and vertically to tilt, or use all four arrow keys."
-              ></canvas
-              ><span aria-hidden="true" class="axis a1">+ Y</span
-              ><span aria-hidden="true" class="axis a2">X +</span>
-            </div>
-            <figcaption>
-              <span>COMPUTE MODULE</span
-              ><span
-                ><svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                >
-                  <path d="M20 7a9 9 0 1 0 1 9M20 2v6h-6" />
-                </svg>
-                <span id="orbit-hint">Drag to rotate &amp; tilt</span></span
-              ><button id="assemble" aria-pressed="false">Assemble</button>
-            </figcaption>
-          </figure>
         </div>
         <div class="hero-foot wrap">
-          <span class="ticks"></span><span>SRM AP &nbsp;/&nbsp; India</span
-          ><span>B.Tech &nbsp;/&nbsp; 2025–29</span>
+          <div class="facts">
+            <span
+              ><svg viewBox="0 0 20 20">
+                <path d="M10 18 Q3 11 3 8a7 7 0 1 1 14 0Q17 11 10 18Z" />
+                <circle cx="10" cy="8" r="2.5" /></svg
+              >SRM AP &nbsp;/&nbsp; India</span
+            >
+            <span
+              ><svg viewBox="0 0 24 24">
+                <path
+                  d="m2 9 10-5 10 5-10 5zM6 12v5q6 4 12 0v-5M22 10v6"
+                /></svg
+              >B.Tech &nbsp;/&nbsp; 2025–29</span
+            >
+          </div>
+          <div class="world-tools">
+            <button id="weather" aria-label="Toggle rain" title="Toggle rain">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M5 14H3v-2H1V8h2V6h3V4h2V2h6v2h2v3h4v2h2v4h-2v1h-2M8 14l-2 4m7-4-3 7m8-5-2 4"
+                />
+              </svg>
+            </button>
+            <button id="motion" aria-label="Pause motion" title="Pause motion">
+              <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" /></svg>
+            </button>
+          </div>
         </div>
       </section>
       <section id="work" class="wrap section">
@@ -139,45 +177,23 @@
         </div>
         <div class="projects">
           <article class="project p0">
-            <div class="poster">
-              <canvas
-                class="project-art"
-                data-design="0"
-                aria-label="A gridded learning surface with four sampled points"
-                role="img"
-              ></canvas
-              ><span>Machine learning</span>
-            </div>
+            <button
+              class="art"
+              aria-label="Enlarge Unified AI Platform screenshot"
+            >
+              <img
+                alt="Unified AI Platform frontend"
+                src="assets/unified.webp"
+                width="1366"
+                height="828"
+                loading="lazy"
+              />
+              <span aria-hidden="true">⤢</span>
+            </button>
+            <div class="category">Machine learning</div>
             <div class="project-text">
               <h3>Unified AI Platform</h3>
               <p>One self-hosted platform for the full ML workflow.</p>
-              <details>
-                <summary>Project notes</summary>
-                <p>
-                  every ml demo i'd seen fell apart the moment real data showed
-                  up, so i built the thing i kept missing: one self-hosted
-                  platform for synthetic data generation, tabular automl, llm
-                  fine-tuning, vision and rag, all behind a single fastapi
-                  backend. adapters for autogluon, unsloth and ultralytics route
-                  the job, validate the gpu, keep runs reproducible. retrieval
-                  is faiss plus sentence-transformers; the vision engine is
-                  pytorch i wrote myself.
-                </p>
-                <div class="workflow">
-                  <label for="workflow">Inspect a workflow</label
-                  ><select id="workflow">
-                    <option>Retrieval</option>
-                    <option>Tabular AutoML</option>
-                    <option>LLM fine-tuning</option>
-                    <option>Vision</option>
-                  </select>
-                  <ol id="stages" aria-live="polite">
-                    <li>Embed with sentence-transformers</li>
-                    <li>Search FAISS</li>
-                    <li>Retrieve context</li>
-                  </ol>
-                </div>
-              </details>
               <div class="project-links">
                 <a href="https://github.com/Ojasvvv/Unified-Model-Interface"
                   >GitHub</a
@@ -186,88 +202,62 @@
             </div>
           </article>
           <article class="project p1">
-            <div class="poster">
-              <canvas
-                class="project-art"
-                data-design="1"
-                aria-label="Three observation stations triangulating a meteor above a relief map"
-                role="img"
-              ></canvas
-              ><span>Trajectory reconstruction</span>
-            </div>
+            <button class="art" aria-label="Enlarge Bolide screenshot">
+              <img
+                alt="Bolide frontend"
+                src="assets/bolide.webp"
+                width="1366"
+                height="828"
+                loading="lazy"
+              />
+              <small>Demo data</small><span aria-hidden="true">⤢</span>
+            </button>
+            <div class="category">Trajectory reconstruction</div>
             <div class="project-text">
               <h3>Bolide</h3>
               <p>
                 Turning ground-station sightings into a meteor’s flight path.
               </p>
-              <details>
-                <summary>Project notes</summary>
-                <p>
-                  people film meteors, stations log detections, and almost none
-                  of it becomes science. bolide takes messy sightings from
-                  multiple ground stations and reconstructs the actual
-                  trajectory, so you can fly through where the rock came from.
-                  we won orion astrathon at iit mandi with it, and i still think
-                  about meteor physics more than i'd like to admit.
-                </p>
-              </details>
               <div class="project-links">
                 <a href="https://github.com/Ojasvvv/Astrothon">GitHub</a>
               </div>
             </div>
           </article>
           <article class="project p2">
-            <div class="poster">
-              <canvas
-                class="project-art"
-                data-design="2"
-                aria-label="Fingerprint ridges compared across an offset inspection window"
-                role="img"
-              ></canvas
-              ><span>Media forensics</span>
-            </div>
+            <button class="art" aria-label="Enlarge Hemlock screenshot">
+              <img
+                alt="Hemlock frontend"
+                src="assets/hemlock.webp"
+                width="1366"
+                height="828"
+                loading="lazy"
+              />
+              <span aria-hidden="true">⤢</span>
+            </button>
+            <div class="category">Media forensics</div>
             <div class="project-text">
               <h3>Hemlock</h3>
               <p>Tracing where an image came from and what changed.</p>
-              <details>
-                <summary>Project notes</summary>
-                <p>
-                  a media verification system: digital signatures, tamper
-                  detection, provenance tracking, and analysis that flags which
-                  parts of an image were probably manipulated. deepfakes made
-                  "trust but verify" the only sane stance, so i built the verify
-                  part. it took second place at the foss hackathon.
-                </p>
-              </details>
               <div class="project-links">
                 <a href="https://github.com/Ojasvvv/Hemlock">GitHub</a>
               </div>
             </div>
           </article>
           <article class="project p3">
-            <div class="poster">
-              <canvas
-                class="project-art"
-                data-design="3"
-                aria-label="Machined vault dial with an engraved combination scale"
-                role="img"
-              ></canvas
-              ><span>Cryptography</span>
-            </div>
+            <button class="art" aria-label="Enlarge ZeroVault screenshot">
+              <img
+                alt="ZeroVault frontend"
+                src="assets/zerovault.webp"
+                width="1366"
+                height="828"
+                loading="lazy"
+              />
+              <span aria-hidden="true">⤢</span>
+            </button>
+            <div class="category">Cryptography</div>
             <div class="project-text">
               <h3>ZeroVault</h3>
               <p>A live view of reserves and the proofs behind them.</p>
-              <details>
-                <summary>Project notes</summary>
-                <p>
-                  crypto exchanges keep asking you to trust their reserves. this
-                  is a proof-of-reserves dashboard that makes trust optional:
-                  zk-style verification, decentralized storage, blockchain
-                  anchoring and live market data, so solvency is something you
-                  watch rather than something you're told. it won the data haven
-                  track at hack srm 7.0.
-                </p>
-              </details>
               <div class="project-links">
                 <a href="https://github.com/Ojasvvv/zeckonoid">GitHub</a>
               </div>
@@ -275,10 +265,8 @@
           </article>
         </div>
         <p class="aside">
-          Also on my desk: EcoRewards, which won GeeksforGeeks MyFirstHack,
-          Purrist, which judges your screen time, and
-          twenty-plus algorithm visualizers I
-          made while procrastinating productively.
+          Also on my desk: EcoRewards, which won GeeksforGeeks MyFirstHack, and
+          Purrist, which judges your screen time.
         </p>
       </section>
       <section id="profile" class="profile">
@@ -344,14 +332,14 @@
         <div class="wrap section">
           <div class="section-head">
             <h2>Experience<span>.</span></h2>
-            <span class="section-note">2 roles</span>
           </div>
           <div class="profile-grid">
             <div>
               <h3>Next Tech Lab</h3>
               <p class="degree">Associate</p>
               <p class="degree-meta">
-                <span>Feb 2026 – Present</span><span>GenAI · Web pentesting</span>
+                <span>Feb 2026 – Present</span
+                ><span>GenAI · Web pentesting</span>
               </p>
               <p>
                 Working across GenAI and cybersecurity — building with LLMs and
@@ -375,7 +363,6 @@
       <section id="elsewhere" class="section wrap">
         <div class="section-head">
           <h2>Elsewhere<span>.</span></h2>
-          <span class="section-note">Off the clock</span>
         </div>
         <div class="chess">
           <div>
@@ -405,105 +392,83 @@
           ></div>
         </div>
         <div class="interests">
-          <figure class="print">
-            <img
-              src="assets/epictetus-thumb.webp"
-              alt="Epictetus in an engraved frontispiece from 1715"
-              loading="lazy"
-            />
-            <figcaption>
-              <h3>Philosophy &amp; ethics</h3>
-              <p>
-                Epictetus is my favorite philosopher. I read philosophy, then I
-                argue about it. Most design fights are ethics fights wearing a
-                hoodie.
-              </p>
-              <small class="credit"
-                ><a
-                  href="https://commons.wikimedia.org/wiki/File:Epicteti_Enchiridion_Latinis_versibus_adumbratum_(Oxford_1715)_frontispiece_(cropped).jpg"
-                  >William Sonmans / Michael Burghers · Public domain</a
-                ></small
-              >
-            </figcaption>
-          </figure>
-          <figure class="print">
-            <img
-              src="assets/chepauk-thumb.webp"
-              alt="Floodlit Chepauk stadium during a Chennai Super Kings game"
-              loading="lazy"
-            />
-            <figcaption>
-              <h3>Cricket</h3>
-              <p>
-                I play it, I watch it, I lose whole weekends to it. CSK,
-                obviously.
-              </p>
-              <small class="credit"
-                ><a
-                  href="https://commons.wikimedia.org/wiki/File:MA_Chidambaram_Stadium_In_the_Night_during_a_CSK_Game.jpg"
-                  >BCCI/Sportzpics · CC BY-SA 3.0</a
-                >
-                ·
-                <a href="https://creativecommons.org/licenses/by-sa/3.0/"
-                  >License</a
-                ></small
-              >
-            </figcaption>
-          </figure>
-          <figure class="print">
-            <img
-              src="assets/vizag-beach-thumb.webp"
-              alt="Footprints in the sand at RK Beach, with Visakhapatnam’s seafront lit up at night."
-              loading="lazy"
-            />
-            <figcaption>
-              <h3>Long walks</h3>
-              <p>
-                No destination. Most of my better thinking happens around
-                kilometer four.
-              </p>
-              <small class="credit"
-                ><a
-                  href="https://commons.wikimedia.org/wiki/File:RK_Beach_Night.jpg"
-                  >Av9 · RK Beach, Visakhapatnam</a
-                >
-                ·
-                <a href="https://creativecommons.org/licenses/by-sa/4.0/"
-                  >CC BY-SA 4.0</a
-                ></small
-              >
-            </figcaption>
-          </figure>
-          <figure class="print">
-            <img
-              src="assets/pilots-live-thumb.webp"
-              alt="Twenty One Pilots on stage in Dublin on the Clancy Tour"
-              loading="lazy"
-            />
-            <figcaption>
-              <h3>Twenty One Pilots</h3>
-              <p>
-                My favorite band since “Ride” made ukuleles and existential
-                dread sound like a reasonable combination.
-              </p>
-              <small class="credit"
-                ><a
-                  href="https://commons.wikimedia.org/wiki/File:Twenty_One_Pilots_from_Clancy_Tour_in_Dublin_(landscape_crop).jpg"
-                  >Nnunghi · CC0</a
-                ></small
-              >
-            </figcaption>
-          </figure>
+          <article>
+            <canvas
+              class="trinket"
+              aria-hidden="true"
+              width="58"
+              height="44"
+            ></canvas>
+            <h3>Philosophy &amp; ethics</h3>
+            <p>
+              Epictetus is my favorite philosopher. I read philosophy, then I
+              argue about it. Most design fights are ethics fights wearing a
+              hoodie.
+            </p>
+          </article>
+          <article>
+            <canvas
+              class="trinket"
+              aria-hidden="true"
+              width="58"
+              height="44"
+            ></canvas>
+            <h3>Cricket</h3>
+            <p>
+              I play it, I watch it, I lose whole weekends to it. CSK,
+              obviously.
+            </p>
+          </article>
+          <article>
+            <canvas
+              class="trinket"
+              aria-hidden="true"
+              width="58"
+              height="44"
+            ></canvas>
+            <h3>Long walks</h3>
+            <p>
+              No destination. Most of my better thinking happens around
+              kilometer four.
+            </p>
+          </article>
+          <article>
+            <canvas
+              class="trinket"
+              aria-hidden="true"
+              width="58"
+              height="44"
+            ></canvas>
+            <h3>Twenty One Pilots</h3>
+            <p>
+              My favorite band since “Ride” made ukuleles and existential dread
+              sound like a reasonable combination.
+            </p>
+          </article>
         </div>
       </section>
     </main>
     <footer id="contact">
+      <canvas
+        id="footer-sky"
+        width="576"
+        height="104"
+        aria-hidden="true"
+      ></canvas>
       <div class="wrap section">
         <p class="kicker">Contact</p>
         <h2>Say hello<span>.</span></h2>
-        <a class="email" href="mailto:ojasvkushwah1@gmail.com"
-          >ojasvkushwah1@gmail.com</a
-        >
+        <div class="mail">
+          <a class="email" href="mailto:ojasvkushwah1@gmail.com"
+            >ojasvkushwah1@gmail.com</a
+          >
+          <button id="copy" aria-label="Copy email address">
+            <svg viewBox="0 0 24 24">
+              <rect x="8" y="8" width="13" height="13" rx="1" />
+              <path d="M15 5V3H3v12h2" />
+            </svg>
+          </button>
+        </div>
         <div class="footer-links">
           <a href="https://github.com/Ojasvvv">GitHub</a
           ><a href="https://linkedin.com/in/ojasvv">LinkedIn</a
@@ -525,5 +490,84 @@
       />
       <div id="results"></div>
     </dialog>
+
+    <dialog id="shot" aria-label="Project screenshot">
+      <button class="close" aria-label="Close">×</button><img alt="" />
+    </dialog>
+    <dialog id="snack" aria-labelledby="gift-title">
+      <button class="close" aria-label="Close">×</button>
+      <button id="crunch" aria-label="Cookie sounds" aria-pressed="true">
+        <svg
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M3 9h4l5-4v14l-5-4H3Z" />
+          <path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14" />
+          <path class="off" d="m16 9 6 6m-6 0 6-6" />
+        </svg>
+      </button>
+      <canvas id="biscuit" width="90" height="76" aria-hidden="true"></canvas>
+      <h3 id="gift-title">Here’s a cookie.</h3>
+      <p id="fortune" aria-live="polite">I baked two. You get the big one.</p>
+      <div class="actions">
+        <button class="primary" id="eat">Take a bite</button
+        ><button class="quiet" id="feed">Share it</button>
+      </div>
+    </dialog>
+    <dialog id="core" aria-label="Compute module">
+      <button class="close" aria-label="Close">×</button>
+      <figure class="instrument">
+        <div class="scope">
+          <span class="corner tl"></span><span class="corner br"></span
+          ><canvas
+            id="sculpture"
+            tabindex="0"
+            role="img"
+            aria-label="Exploded compute module. Drag horizontally to rotate and vertically to tilt, or use all four arrow keys."
+          ></canvas
+          ><span aria-hidden="true" class="axis a1">+ Y</span
+          ><span aria-hidden="true" class="axis a2">X +</span>
+        </div>
+        <figcaption>
+          <span>COMPUTE MODULE</span
+          ><span
+            ><svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+            >
+              <path d="M20 7a9 9 0 1 0 1 9M20 2v6h-6" />
+            </svg>
+            <span id="orbit-hint">Drag to rotate &amp; tilt</span></span
+          ><button id="assemble" aria-pressed="false">Assemble</button>
+        </figcaption>
+      </figure>
+    </dialog>
+    <dialog id="sorter" aria-label="Sorting visualizer">
+      <button class="round close" aria-label="Close">×</button>
+      <div class="inside">
+        <div class="category">Algorithm visualizer</div>
+        <h3>Insertion sort</h3>
+        <div id="bars"></div>
+        <button id="sort" class="pill">Sort</button>
+      </div>
+    </dialog>
+    <dialog id="game" aria-label="Star catcher">
+      <button class="round close" aria-label="Close">×</button>
+      <div class="inside">
+        <h3>Star catcher</h3>
+        <p id="score" aria-live="polite"></p>
+        <div class="playfield">
+          <button id="catch" aria-label="Catch star">✦</button
+          ><button class="pill" id="start">Play</button>
+        </div>
+      </div>
+    </dialog>
+    <div role="status" id="toast"><span></span></div>
   </body>
 </html>
