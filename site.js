@@ -81,6 +81,7 @@
     }
   };
   // Drive the depth of the landscape and project prints from actual scrolling.
+  const touchLayout = matchMedia("(max-width: 900px), (pointer: coarse)");
   const land = $("#parallax"),
     copy = $(".hero-copy"),
     prints = all(".art"),
@@ -99,9 +100,10 @@
       oldY = y;
     }
     if (y <= h + 100) {
-      land.style.transform = reduced() ? "" : "translateY(" + y * 0.21 + "px)";
-      copy.style.translate = reduced() ? "" : "0 " + y * 0.12 + "px";
-      copy.style.opacity = reduced() ? 1 : Math.max(0, 1 - (y / h) * 1.9);
+      const fixed = reduced() || touchLayout.matches;
+      land.style.transform = fixed ? "" : "translateY(" + y * 0.21 + "px)";
+      copy.style.translate = fixed ? "" : "0 " + y * 0.12 + "px";
+      copy.style.opacity = fixed ? 1 : Math.max(0, 1 - (y / h) * 1.9);
     }
     rects.forEach((r, i) => {
       if (r.top > range || r.bottom < 0) return;
@@ -193,7 +195,33 @@
       );
     });
   }
-  const effect = makeGrove($("#grove"), reduced, gift);
+  // The mood belongs to the visitor. Sleep, blinking and a celebratory hop
+  // are transient poses, so none of them change what a reload restores.
+  function readMood() {
+    const value = read("mood", "calm");
+    return value === "angry" || value === "happy" ? value : "calm";
+  }
+  let mood = readMood();
+  const effect = makeGrove($("#grove"), reduced, gift, () => mood);
+  function rememberMood(next) {
+    const changed = next !== mood;
+    mood = next;
+    save("mood", mood);
+    if (changed) effect(next === "angry" ? "angry" : "mood");
+  }
+  function syncMood() {
+    const next = readMood();
+    if (next === mood) return;
+    mood = next;
+    effect("mood");
+    if ($("#snack").open && bites === 0) updateInvitation();
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key === "ok-mood" || e.key === null) syncMood();
+  });
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) syncMood();
+  });
   function motionChange() {
     root.classList.toggle("still", reduced());
     const control = $("#motion");
@@ -217,16 +245,31 @@
     motionChange();
   };
   motionChange();
+  const shot = $("#shot"),
+    zoom = $("#zoom-shot"),
+    viewport = shot.querySelector(".panel");
+  shot.prepend(zoom);
+  function zoomScreenshot(expanded) {
+    zoom.setAttribute("aria-pressed", String(expanded));
+    viewport.scrollTop = 0;
+    viewport.scrollLeft = expanded
+      ? (viewport.scrollWidth - viewport.clientWidth) / 2
+      : 0;
+  }
+  zoom.onclick = () =>
+    zoomScreenshot(zoom.getAttribute("aria-pressed") !== "true");
   for (const art of prints) {
     art.onclick = () => {
       const source = art.querySelector("img"),
         img = $("#shot img");
       img.src = source.src;
       img.alt = source.alt;
+      zoomScreenshot(false);
       open("shot");
     };
   }
-  $("#shot img").onclick = () => $("#shot").close();
+  $("#shot img").onclick = () =>
+    zoom.offsetWidth ? zoom.click() : shot.close();
   // The same grid underneath the scenery also drives the gifts and crumbs.
   function pixel(c, x, y, w, h, color) {
     c.fillStyle = color;
@@ -353,35 +396,28 @@
     });
   }
   let bites = 0,
-    shared = false,
-    angry = false,
     delivering = false;
-  function sulk() {
-    angry = true;
+  function updateInvitation() {
+    $("#fortune").textContent =
+      mood === "angry"
+        ? "You ate my last cookie. Save me a bite?"
+        : "I baked two. You get the big one.";
+  }
+  function wakeMonster() {
     if (!lights) {
       lights = true;
       effect("lights");
     }
-    effect("angry");
   }
-  $("#snack").onclose = () => {
-    if (!shared) {
-      sulk();
-      notify(bites === 4 ? "You ate my share!" : "Hey! Where’s my cookie?");
-    }
-  };
-
   const cookie = $("#biscuit"),
     bite = $("#eat"),
     feed = $("#feed");
   function snack() {
     if ($("dialog[open]") || delivering) return;
-    shared = false;
     bites = 0;
     drawCookie(cookie.getContext("2d"));
     $("#gift-title").textContent = "Here’s a cookie.";
-    $("#fortune").textContent = "I baked two. You get the big one.";
-    if (angry) $("#fortune").textContent = "You owe me a bite!";
+    updateInvitation();
     bite.textContent = "Take a bite";
     feed.hidden = false;
     open("snack");
@@ -389,6 +425,7 @@
   $("#creature").onclick = snack;
   cookie.onclick = () => bite.click();
   bite.onclick = () => {
+    if (!$("#snack").open) return;
     if (bites === 4) {
       $("#snack").close();
       return;
@@ -416,27 +453,25 @@
       $("#gift-title").textContent = "All yours!";
       feed.hidden = true;
       bite.textContent = "Thanks!";
-      sulk();
+      wakeMonster();
+      rememberMood("angry");
     }
   };
   feed.onclick = () => {
-    shared = true;
+    if (delivering || bites === 4 || !$("#snack").open) return;
     delivering = true;
+    rememberMood("happy");
     chomp(!reduced());
     const source = cookie.getBoundingClientRect();
     $("#snack").close();
     const target = $("#creature");
-    if (
-      target.getBoundingClientRect().bottom < 0 ||
-      target.getBoundingClientRect().top > innerHeight
-    )
+    const bounds = target.getBoundingClientRect();
+    if (bounds.top < header.offsetHeight || bounds.bottom > innerHeight)
       target.scrollIntoView({ block: "center", behavior: "instant" });
     const reward = () => {
-      if (!lights) {
-        lights = true;
-        effect("lights");
-      }
-      delivering = angry = false;
+      delivering = false;
+      if (mood !== "happy") return;
+      wakeMonster();
       effect("cookie");
       burst(target, "♥");
       notify("You made a friend.");
@@ -467,11 +502,14 @@
         transform: `translate(-50%, -50%) translate(${u * dx}px, ${u * dy - 4 * u * (1 - u) * arc}px) rotate(${u * 95}deg) scale(${1 - u * 0.88})`,
       };
     });
-    flight.animate(frames, { duration: travelMs, easing: "linear" }).onfinish =
-      () => {
-        flight.remove();
-        reward();
-      };
+    const delivery = flight.animate(frames, {
+      duration: travelMs,
+      easing: "linear",
+    });
+    delivery.oncancel = delivery.onfinish = () => {
+      flight.remove();
+      reward();
+    };
   };
   let lights = true,
     wet = false,

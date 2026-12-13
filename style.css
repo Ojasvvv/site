@@ -293,6 +293,7 @@ kbd,
 }
 #land {
   z-index: -3;
+  overflow: clip;
 }
 #parallax {
   animation: arrive 1.5s var(--ease-out);
@@ -1118,9 +1119,14 @@ dialog[open] {
   :root {
     --bar: 72px;
   }
+  #commands,
   #menu {
-    width: 32px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+  #menu {
+    margin-right: -9px;
     display: grid;
     align-content: center;
     gap: 7px;
@@ -1179,7 +1185,7 @@ dialog[open] {
   .actions a {
     font-size: 14px;
     padding: 0 14px;
-    min-height: 46px;
+    min-height: 48px;
   }
   .interests {
     grid-template-columns: 1fr 1fr;
@@ -1232,7 +1238,7 @@ dialog[open] {
   }
   .world {
     top: 0;
-    left: 50%;
+    left: max(50%, calc(100% - var(--world) * 0.28));
     transform: translateX(-72%);
   }
   .hero:after {
@@ -1261,7 +1267,7 @@ dialog[open] {
     width: 14px;
   }
   .section-head {
-    margin-bottom: 36px;
+    margin-bottom: 30px;
   }
   .interests {
     margin-top: 54px;
@@ -1270,7 +1276,7 @@ dialog[open] {
 @media (max-width: 700px) {
   :root {
     --edge: 5.7vw;
-    --bar: 68px;
+    --bar: 64px;
   }
   .brand img {
     width: 31px;
@@ -1279,31 +1285,29 @@ dialog[open] {
     font-size: 23px;
   }
   .nav-tools {
-    gap: 15px;
+    gap: 6px;
   }
   .nav-contact svg {
     display: none;
   }
   .nav-contact {
     font-size: 13px;
-    min-height: 35px;
+    min-height: 42px;
     padding: 0 11px;
   }
-  #commands {
-    display: none;
-  }
+
   .hero {
-    --world: 205vw;
-    padding-top: calc(var(--bar) + 3svh);
+    --world: clamp(156vw, 100svh, 205vw);
+    padding-top: calc(var(--bar) + 2svh);
   }
   .kicker {
     font-size: 11px;
   }
   h1 {
-    font-size: min(25vw, 13.5svh);
+    font-size: min(25vw, 13svh);
   }
   .hero-foot {
-    padding-top: calc(var(--world) * 0.466);
+    padding-top: calc(var(--world) * 0.415);
   }
   .facts {
     flex-direction: column;
@@ -1321,7 +1325,7 @@ dialog[open] {
     font-size: clamp(44px, 11vw, 70px);
   }
   .section-note {
-    font-size: 10px;
+    font-size: 12px;
     gap: 5px;
     letter-spacing: -0.035em;
   }
@@ -1363,25 +1367,27 @@ dialog[open] {
     font-size: 8px;
   }
   .interests {
+    margin-top: 44px;
     gap: 34px;
     grid-template-columns: 1fr;
   }
   .interests article {
     display: grid;
-    grid-template-columns: 74px 1fr;
+    grid-template-columns: 74px minmax(0, 1fr);
     gap: 8px 18px;
   }
   .interests p {
-    grid-column: 2;
+    grid-column: 1/-1;
   }
   .trinket {
-    width: 92px;
-    max-width: none;
-    grid-row: span 2;
+    width: 74px;
+    max-width: 100%;
+    grid-row: 1;
   }
   .interests h3 {
     margin: 0;
-    font-size: 29px;
+    align-self: center;
+    font-size: 32px;
   }
   .footer-links {
     gap: 20px;
@@ -1397,34 +1403,19 @@ dialog[open] {
     gap: 10px;
   }
   #copy {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
   }
 }
 @media (max-width: 380px) {
-  .nav-tools {
-    gap: 10px;
-  }
   .actions {
     gap: 10px;
   }
   .actions a {
-    padding: 0 12px;
+    padding: 0 10px;
   }
   .brand {
     font-size: 21px;
-  }
-  .nav-contact {
-    display: none;
-  }
-  .mast:has([aria-expanded="true"]) .nav-contact {
-    display: flex;
-  }
-  .hero {
-    --world: 207vw;
-  }
-  .facts {
-    font-size: 10px;
   }
 }
 @media (min-aspect-ratio: 2/1) and (min-width: 1101px) {
@@ -1492,14 +1483,6 @@ html.still {
   }
   #commands svg {
     width: 18px;
-  }
-}
-@media (max-width: 380px) {
-  .mast:has([aria-expanded="true"]) .nav-contact {
-    display: none;
-  }
-  .nav-contact {
-    display: none;
   }
 }
 .trail {
@@ -1579,7 +1562,7 @@ html.still {
     padding-inline: 8px;
   }
   .nav-tools {
-    gap: 8px;
+    gap: 2px;
   }
   .brand img {
     width: 26px;
@@ -1592,9 +1575,6 @@ html.still {
   }
   #menu i {
     width: 22px;
-  }
-  #menu {
-    width: 23px;
   }
 }
 
@@ -1618,7 +1598,6 @@ h1 > span {
   #footer-sky {
     width: 660px;
     height: 120px;
-    right: -60px;
     bottom: -10px;
   }
   footer .section {
@@ -1870,12 +1849,11 @@ dialog#snack {
     background: none;
   }
 }
-#work .section-note:before,
-#profile .section-note:before {
+#work .section-note:before {
   display: none;
 }
 #work .section-note:after,
-#profile .section-note:after {
+#profile .section-head:after {
   display: block;
   content: "";
   width: clamp(60px, 7vw, 112px);
@@ -1883,7 +1861,7 @@ dialog#snack {
   background: url(assets/toolbox.svg) center/contain no-repeat;
   image-rendering: pixelated;
 }
-#profile .section-note:after {
+#profile .section-head:after {
   background-image: url(assets/books.svg);
 }
 .back-top {
@@ -1915,8 +1893,7 @@ dialog#snack {
   }
 }
 @media (max-width: 700px) {
-  #work .section-note,
-  #profile .section-note {
+  #work .section-note {
     flex-direction: column-reverse;
     gap: 2px;
     justify-content: center;
@@ -1947,5 +1924,446 @@ dialog#snack {
 @media (max-width: 370px) {
   #work h2 {
     font-size: 11vw;
+  }
+}
+
+/* Touch spacing and a compact first screen for short phones. */
+@media (max-width: 900px) {
+  .mast.solid {
+    height: var(--bar);
+  }
+  .world-tools button,
+  dialog .close,
+  #crunch,
+  #close-menu {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .world-tools {
+    gap: 8px;
+  }
+  .world button {
+    min-height: 44px;
+  }
+  #chimney,
+  #falls {
+    min-width: 44px;
+  }
+  #lights,
+  #door {
+    min-width: min(44px, calc(var(--world) * 0.054));
+  }
+  #lights:before {
+    left: -180%;
+  }
+  #lights:after {
+    left: -130%;
+  }
+  .project-links a,
+  .footer-links a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .project-links a {
+    gap: 6px;
+    font-size: 15px;
+  }
+  .section {
+    padding-block: 64px;
+  }
+  .footer-links {
+    row-gap: 8px;
+  }
+  .honors li {
+    align-items: center;
+    gap: 12px;
+  }
+  .honors span {
+    flex-shrink: 0;
+  }
+  #toast {
+    bottom: max(14px, env(safe-area-inset-bottom));
+    font-size: 14px;
+    padding: 12px 20px;
+  }
+  #toast .keeper {
+    width: 62px;
+  }
+  .panel {
+    padding-inline: clamp(18px, 5vw, 32px);
+  }
+  #query {
+    font-size: 16px;
+  }
+  #shot .panel {
+    padding: 7px;
+  }
+}
+@media (max-width: 700px) {
+  #profile .section-head:after {
+    flex-shrink: 0;
+  }
+  .intro {
+    margin-block: 0;
+  }
+  .lead {
+    font-size: clamp(15px, 4.1vw, 18px);
+    line-height: 1.46;
+  }
+  .hero-foot {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .hero .actions {
+    margin-top: clamp(16px, 2.6svh, 24px);
+  }
+  .hero .actions a {
+    white-space: nowrap;
+  }
+  .project-text {
+    gap: 5px 10px;
+  }
+  .project-text h3 {
+    font-size: clamp(27px, 7.8vw, 34px);
+  }
+  .project-text p {
+    line-height: 1.5;
+  }
+  .art small {
+    bottom: 9px;
+    left: 9px;
+  }
+  .art span {
+    right: 9px;
+    bottom: 9px;
+    width: 34px;
+    height: 34px;
+  }
+  .chess {
+    padding: 14px 12px;
+  }
+  .chess .puzzle-actions {
+    gap: 10px;
+  }
+  #snack .actions {
+    gap: 10px;
+  }
+  #snack .actions button {
+    white-space: nowrap;
+    padding: 0 14px;
+  }
+  #snack .panel {
+    padding-top: 30px;
+  }
+  #fortune {
+    min-height: 3.1em;
+  }
+  .mail {
+    gap: 4px;
+  }
+  .email {
+    font-size: clamp(16px, 4.95vw, 23px);
+  }
+  .trinket {
+    justify-self: start;
+  }
+  .footer-links {
+    column-gap: clamp(12px, 4vw, 24px);
+  }
+  footer .section {
+    padding-bottom: 126px;
+  }
+}
+@media (max-width: 700px) and (max-height: 740px) {
+  :root {
+    --bar: 56px;
+  }
+  .hero {
+    padding-top: calc(var(--bar) + 1.5svh);
+    --world: clamp(156vw, 100svh, 202vw);
+  }
+  h1 {
+    font-size: min(24vw, 12.2svh);
+  }
+  .hero .actions {
+    margin-top: 15px;
+  }
+  .hero-foot {
+    padding-top: calc(var(--world) * 0.36);
+    padding-bottom: 12px;
+  }
+  #land {
+    bottom: calc(var(--world) * -0.039);
+  }
+}
+@media (max-width: 355px) {
+  :root {
+    --edge: 5vw;
+  }
+  .brand {
+    gap: 5px;
+  }
+  .brand img {
+    width: 24px;
+  }
+  .nav-tools {
+    gap: 0;
+  }
+  #menu {
+    margin-right: -11px;
+  }
+  .nav-contact {
+    min-height: 40px;
+  }
+  .facts {
+    font-size: 11px;
+  }
+  #gift-title {
+    font-size: 36px;
+  }
+  #snack .actions button {
+    padding: 0 10px;
+  }
+  #snack .panel {
+    padding-inline: 12px;
+  }
+  .honors li {
+    font-size: 15px;
+  }
+  .profile .degree-meta {
+    font-size: 12px;
+  }
+  .actions a {
+    font-size: 13px;
+  }
+  .project-text h3 {
+    font-size: 25px;
+  }
+  .project-links a {
+    font-size: 14px;
+  }
+  .project-text {
+    gap: 5px;
+  }
+  .footer-links a {
+    font-size: 13px;
+  }
+}
+
+/* Keep the cabin and the copy side by side when the phone rotates. */
+@media (min-width: 540px) and (max-height: 510px) and (orientation: landscape) {
+  :root {
+    --bar: 52px;
+    --edge: 4vw;
+  }
+  .hero {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding: var(--bar) 0 0;
+    --world: clamp(96vw, 192svh, 110vw);
+  }
+  .intro {
+    height: auto;
+    flex: 1;
+    margin-block: 0;
+    align-items: center;
+  }
+  .hero-copy {
+    width: 50%;
+    margin: 0;
+  }
+  .hero h1 {
+    font-size: min(11.6vw, 17svh);
+    line-height: 0.74;
+    margin-block: 6px 10px;
+  }
+  .lead {
+    font-size: clamp(14px, 1.8vw, 16px);
+    max-width: 41vw;
+    line-height: 1.35;
+  }
+  .hero .actions {
+    margin-top: 12px;
+    gap: 10px;
+  }
+  .hero .actions a {
+    padding: 0 11px;
+    min-height: 44px;
+    font-size: 13px;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .hero .actions svg {
+    width: 16px;
+  }
+  #land {
+    inset: 0;
+    height: auto;
+    mask-image: none;
+  }
+  .world {
+    top: 50%;
+    left: 73%;
+    transform: translate(-71%, -50%);
+  }
+  .hero:after {
+    background:
+      linear-gradient(90deg, #031419f0 0%, #031419c4 35%, transparent 56%),
+      linear-gradient(#02111666, transparent 22% 77%, #041419c2);
+  }
+  .hero-foot {
+    margin-top: 0;
+    position: relative;
+    inset: auto;
+    padding: 4px 0 8px;
+  }
+  .facts {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    font-size: 11px;
+  }
+  .facts span + span {
+    border: 0;
+    padding: 0;
+  }
+  #snack .panel {
+    padding: 12px 22px 16px;
+  }
+  #snack .actions {
+    margin-top: 8px;
+  }
+  #gift-title {
+    font-size: 34px;
+  }
+  #biscuit {
+    width: min(22svh, 90px);
+  }
+  #fortune {
+    min-height: 0;
+    font-size: 15px;
+    margin-top: 5px;
+  }
+  #game .inside h3,
+  #sorter h3 {
+    font-size: 28px;
+  }
+  .playfield,
+  #bars {
+    height: 32svh;
+  }
+  #score,
+  #bars {
+    margin-block: 5px;
+  }
+  #sculpture {
+    height: 34svh;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .hero-foot {
+    margin-bottom: 0;
+  }
+  .hero:after {
+    background: linear-gradient(
+      180deg,
+      #061923 0%,
+      transparent 22%,
+      transparent calc(100% - 110px),
+      #04181cdd calc(100% - 52px),
+      var(--ink)
+    );
+  }
+  .facts {
+    color: #e1efe8;
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) and (min-height: 741px) and (max-height: 810px) {
+  .hero-foot {
+    padding-top: calc(var(--world) * 0.375);
+  }
+  #land {
+    bottom: calc(var(--world) * -0.022);
+  }
+}
+@media (max-width: 355px) and (max-height: 600px) {
+  .hero {
+    padding-top: calc(var(--bar) + 2px);
+  }
+  .hero .actions {
+    margin-top: 12px;
+  }
+  .hero .actions a {
+    min-height: 44px;
+  }
+  .facts {
+    font-size: 11px;
+  }
+}
+@media (min-width: 701px) and (max-aspect-ratio: 11/10) {
+  .hero {
+    --world: clamp(124vw, 111svh, 170vw);
+    padding-top: calc(var(--bar) + 2svh);
+  }
+  .hero-foot {
+    margin-bottom: 0;
+    padding-top: calc(var(--world) * 0.415);
+  }
+  .intro {
+    margin-block: 0;
+  }
+  .hero h1 {
+    font-size: min(18vw, 12.5svh);
+  }
+}
+@media (min-width: 540px) and (max-height: 510px) and (orientation: landscape) {
+  .world {
+    top: max(50%, calc(52px + var(--world) * 0.207));
+  }
+}
+@media (min-width: 540px) and (max-height: 345px) and (orientation: landscape) {
+  .lead {
+    font-size: 13px;
+    max-width: 44vw;
+  }
+  .hero h1 {
+    font-size: 16svh;
+  }
+  .hero .actions {
+    margin-top: 9px;
+  }
+}
+
+#zoom-shot {
+  display: none;
+}
+@media (max-width: 950px), (pointer: coarse) {
+  #zoom-shot {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: -53px;
+    left: -3px;
+    width: 44px;
+    height: 44px;
+    color: var(--gold);
+    border: 2px solid #68a082;
+    background: #123935;
+  }
+  #zoom-shot[aria-pressed="true"] .plus {
+    display: none;
+  }
+  #shot img {
+    cursor: zoom-in;
+  }
+  #shot:has(#zoom-shot[aria-pressed="true"]) img {
+    width: min(240%, 1366px);
+    max-width: none;
+    height: auto;
+    max-height: none;
+    cursor: zoom-out;
   }
 }

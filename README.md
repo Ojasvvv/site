@@ -11,7 +11,7 @@ Open `index.html` directly or serve the folder with `python3 -m http.server 8000
 
 ## Explore
 
-Try the monster, the cabin door and windows, the moon, the chimney, the waterfall, and the lake. Eating the whole cookie or putting it away makes the monster grumpy until you share. Ctrl+K or Command+K opens search. Try typing `sort`, `chip`, `stars`, `cookie` or `rain`. Motion follows the operating system preference and can also be paused in the scene. This setting and the best star game score are saved locally when browser storage is available.
+Try the monster, the cabin door and windows, the moon, the chimney, the waterfall, and the lake. Only eating the last bite makes the monster grumpy. Sharing makes it happy. Closing the dialog leaves its mood alone, even after a partial bite. When storage is available, the browser remembers this mood across visits and syncs it between tabs on the same site. Ctrl+K or Command+K opens search. Try typing `sort`, `chip`, `stars`, `cookie` or `rain`. Motion follows the operating system preference and can also be paused in the scene. This setting and the best star game score are saved locally when browser storage is available.
 
 ## Sound effect
 

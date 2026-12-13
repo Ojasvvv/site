@@ -1,6 +1,6 @@
 // A little world in a 576 × 336 coordinate system. Each scenery plane is
 // painted once at native pixel resolution. Water samples the current sky.
-function makeGrove(surface, reduced, onGift) {
+function makeGrove(surface, reduced, onGift, getMood) {
   const W = 576,
     H = 336,
     shore = 266,
@@ -752,8 +752,7 @@ function makeGrove(surface, reduced, onGift) {
     rain = false,
     meteor = 0,
     doze = false;
-  let grumpy = false,
-    sulkStart = -10;
+  let sulkStart = -10;
   const ink = "#091c29",
     jade = "#27977c",
     mint = "#65dfa6",
@@ -794,12 +793,13 @@ function makeGrove(surface, reduced, onGift) {
       livePet = view === "island",
       animated = livePet && !reduced();
     const asleep = livePet && doze,
-      mad = grumpy && !asleep,
+      mad = getMood() === "angry" && !asleep,
+      fed = getMood() === "happy" && !asleep,
       age = t - joy;
     // Draw the brows together first, then let the ears and paws settle.
     const sulkAge = animated ? t - sulkStart : 1;
     const pout = mad ? 1 - Math.pow(1 - min(1, sulkAge / 0.42), 3) : 0;
-    const happy = livePet && !mad && !asleep && age < 2.6;
+    const happy = animated && fed && age < 2.6;
     // Crouch, push off, follow a single parabola, then absorb the landing.
     const u = min(1, max(0, (age - 0.32) / 0.52));
     const hop = happy && animated ? round(4 * u * (1 - u) * 9) : 0;
@@ -951,7 +951,7 @@ function makeGrove(surface, reduced, onGift) {
     } else if (asleep) {
       box(-2, v + 7, 5, 1, ink);
     } else {
-      const h = happy ? (age < 0.36 ? 3 : 6) : 4;
+      const h = happy ? (age < 0.36 ? 3 : 6) : fed ? 6 : 4;
       box(-5, v + 5, 11, h - 1, ink);
       box(-3, v + 6, 7, h, ink);
       box(-2, v + 4 + h, 5, 2, "#ff7774");
@@ -959,6 +959,10 @@ function makeGrove(surface, reduced, onGift) {
         box(a, v + 5, 3, 2, cream);
         dot(a + 1, v + 7, "white");
       }
+    }
+    if (fed && !happy) {
+      // A small heart-shaped freckle stays after the hop.
+      heartPixel(15, v + 3, 1);
     }
     if (portrait) g.clearRect(-37, -5, 74, 7);
     for (const i of sides) {
@@ -1275,18 +1279,13 @@ function makeGrove(surface, reduced, onGift) {
   }
   function effect(key, x = 0, y = 0) {
     if (key === "knock") knock();
-    if (key === "angry") {
-      if (!grumpy) sulkStart = t;
-      grumpy = true;
+    if (key === "angry" || key === "mood") {
+      sulkStart = key === "angry" ? t : -10;
       joy = -10;
-      doze = false;
       updatePortraits();
     }
     if (key === "cookie") {
-      grumpy = false;
-      updatePortraits();
-      joy = t;
-      doze = false;
+      joy = reduced() ? -10 : t;
       curious = false;
     }
     if (key === "lights") {

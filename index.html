@@ -273,7 +273,6 @@
         <div class="wrap section">
           <div class="section-head">
             <h2>Profile<span>.</span></h2>
-            <span class="section-note">Education &amp; skills</span>
           </div>
           <div class="profile-grid">
             <div>
@@ -500,7 +499,15 @@
     </dialog>
 
     <dialog id="shot" aria-label="Project screenshot">
-      <button class="close" aria-label="Close">×</button><img alt="" />
+      <button class="close" aria-label="Close">×</button>
+      <button id="zoom-shot" aria-label="Zoom screenshot" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10" cy="10" r="7" />
+          <path d="M15 15l6 6M7 10h6" />
+          <path class="plus" d="M10 7v6" />
+        </svg>
+      </button>
+      <img alt="" />
     </dialog>
     <dialog id="snack" aria-labelledby="gift-title">
       <button class="close" aria-label="Close">×</button>
