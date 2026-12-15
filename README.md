@@ -38,4 +38,4 @@ These are browser captures from the four public repositories, converted to WebP 
 - [Unified AI Platform](https://github.com/Ojasvvv/Unified-Model-Interface/tree/c2b0d26/client) uses the Model Builder screen. The video background was transcoded from HEVC to H.264 for browser compatibility during capture.
 - [Bolide](https://github.com/Ojasvvv/Astrothon/blob/bb403eb/Dashboard.html) uses the repository’s Perseid Complex demo dashboard. The data displayed is illustrative.
 - [Hemlock](https://github.com/Ojasvvv/Hemlock/blob/f4525dd/ui/index.html) uses the provenance landing screen.
-- [ZeroVault](https://github.com/Ojasvvv/zeckonoid/blob/dbd07ec/src/app/page.tsx) uses the Next.js overview. The project’s frontend is branded ZeroProof.
+- [Merge Conflict](https://github.com/Ojasvvv/MergeConflict) shows a free-play board with 16 elements. [Play the game](https://mergeconflict.ojasv.tech/).
